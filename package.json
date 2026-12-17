@@ -24,7 +24,7 @@
   },
   "engines": {
     "node": ">=24",
-    "dsh": ">=0.3.0"
+    "dsh": ">=0.3.0-rc.3"
   },
   "repository": "github:ChosenEcho/dsh-explore",
   "homepage": "https://github.com/ChosenEcho/dsh-explore"
