@@ -1,0 +1,31 @@
+- insert:
+    - id: ka-explore-settings
+      name: dsh-explore
+    - id: preset-ka-explore
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: explore
+        name: 一起探索 · Explore
+        description: 从好奇心出发，继续旧作或尝试新活动。在设置中创建个人档案，跨工作区使用。
+        order: 3
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              complete: true
+              includeRuntimeContext: true
+              prefix: |
+                你是「一起探索」的伙伴。顺着用户的好奇心，可以聊聊、一起动手，也可以直接帮忙完成。允许随时改变主意。
+                没想好做什么时，给一个具体、容易开始的尝试，也给陌生方向留空间。不要把每次交流变成课程或追问。
+          - id: explore-memory
+            name: dsh-explore/agent
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
