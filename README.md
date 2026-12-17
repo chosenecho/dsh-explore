@@ -58,3 +58,7 @@ MIT License · 许可证文本见 [LICENSE](LICENSE)。第三方许可信息见�
 ## 0.5.1
 
 Fix settings activation when DSH_HOME is unset or blank. Default to ~/.dsh and preserve existing databases. Declare the packaged PNG icon and add an activation regression test. Offline tests passed. Desktop UI after restart remains unverified.
+
+## 0.5.2
+
+Fix profile settings requests through Desktop forwarding, which removes Origin and Sec-Fetch-Site after validating the application origin. Retain Host authentication and the custom request header. Explicit foreign origins and cross-site requests remain rejected. Added HTTP regression coverage using temporary synthetic profiles.

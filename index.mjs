@@ -10,7 +10,12 @@ export function apply(ctx) {
     kind: 'exact', path: '/explore/settings', auth: 'required',
     async handler(req, res) {
       res.setHeader('Cache-Control', 'no-store')
-      if (req.method !== 'POST' || req.headers['x-explore-settings'] !== '1' || req.headers['sec-fetch-site'] !== 'same-origin' || (req.headers.origin !== 'http://' + req.headers.host && req.headers.origin !== 'https://' + req.headers.host)) return res.writeHead(403).end()
+      // Desktop validates dsh-app origin before forwarding and removes Origin/Fetch-Site.
+      // Host authentication and the custom header remain required in both transports.
+      const origin = req.headers.origin, site = req.headers['sec-fetch-site']
+      const badOrigin = origin !== undefined && origin !== 'http://' + req.headers.host && origin !== 'https://' + req.headers.host
+      const badSite = site !== undefined && site !== 'same-origin'
+      if (req.method !== 'POST' || req.headers['x-explore-settings'] !== '1' || badOrigin || badSite) return res.writeHead(403).end()
       let input = ''
       for await (const part of req) { input += part; if (input.length > 4096) return res.writeHead(413).end() }
       try {
