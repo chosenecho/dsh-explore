@@ -1,4 +1,4 @@
-<p align="center"><img src="https://chosenecho.github.io/dsh-plugin-index/icons/dsh-explore.svg" width="112" height="112" alt="一起探索 图标"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/ChosenEcho/dsh-explore/main/icons/icon.svg" width="112" height="112" alt="一起探索 图标"></p>
 
 <h1 align="center">一起探索 · dsh-explore</h1>
 
