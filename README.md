@@ -16,9 +16,7 @@
 
 在 DeepSeek Harness Web profile 中运行：
 
-```sh
     dsh plugin --profile web add github:ChosenEcho/dsh-explore
-```
 
 也可把仓库地址交给有本机 profile 访问权限的 AI 助手，要求先检查 Harness 与 Node.js 版本、确认 profile 路径、备份配置，再按官方流程安装，并在重启后确认插件加载。执行前查看计划修改的文件。升级前备份 profile。卸载运行 dsh plugin --profile web remove dsh-explore，不会删除工作区作品。
 
@@ -43,10 +41,9 @@
 
 ## 构建与测试
 
-```sh
     node --test *.test.mjs
 
-活动处理细节见 usage.md，引导词见 guidance.md。
+活动处理说明见 [usage.md](usage.md)，引导词见 [guidance.md](guidance.md)。后台分析请求可能产生模型用量。
 
 离线测试和构建用于检查工程行为，不能单独证明所有模型、宿主版本或设备上的表现。
 
