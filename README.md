@@ -1,26 +1,59 @@
-# 一起探索 · Explore
+<p align="center"><img src="https://chosenecho.github.io/dsh-plugin-index/icons/dsh-explore.svg" width="112" height="112" alt="一起探索 图标"></p>
 
-DeepSeek Harness Web 0.3.0-rc.2。新建会话时选择「一起探索 · Explore」。该预设默认开启个人记忆，其他模式不注入。
+<h1 align="center">一起探索 · dsh-explore</h1>
 
-左下角账号菜单 → 设置 → 个人记忆。开关对整个个人实例生效，关闭后保留记录，停止插件读写。页面显示各工作区的记录，可逐条确认删除。已有对话和已经发给模型的内容不会撤回，验证变更请新建会话。管理页沿用宿主登录，不提供独立账号隔离。没有对话管理命令。
+<p align="center"><strong>把兴趣、尝试和下一步留在自己的掌控中。</strong><br>Together Explore</p>
 
-模型可在同一工作目录的探索会话间使用个人原话。索引展示各主题最新记录前 48 字，工具可按主题读取最近 12 条，或选取当前用户消息中最多 160 字保存。避免输入凭证和私密材料。
+<p align="center"><a href="https://github.com/ChosenEcho/dsh-plugin-index">一起试试 · Together With Me</a> · <a href="https://chosenecho.github.io/dsh-plugin-index/index.json">在 Harness 中发现全部插件</a></p>
 
-数据在 DSH_HOME/explore/profiles.sqlite。旧版 notes.sqlite 会保留但不自动迁移。Web 设置入口在 client.js，管理接口在 index.mjs，探索预设只挂载 agent.mjs。安装需宿主提供 @deepseek-ai/dsh-tools 和 Node 内置 SQLite。将本目录放入 Web profile 的 node_modules/dsh-explore，将 dsh-explore 加入 profile 的 dsh.profile.bundles 和 dependencies 后重启。停用时只撤掉注册，保留数据库。档案跨工作区共享，活动中的文件仍只允许当前工作区访问。
+---
 
-## 后台整理（0.4.0）
+## 插件简介
 
-仅在探索模式处理开启后的新消息。每个完成的回合取最后一条用户文本，超过 1600 字符、明确拒记或疑似包含凭证的消息跳过。后台通过宿主默认模型生成最多 6 项候选或修订，提供最近 40 项候选及权重、证据时间，以本次请求内的编号更新。此请求不带工具，可能额外计费。超时、响应不合法或重启时未完成的任务不会自动重试。没有回填历史对话。
+为 Harness Explore 会话提供可管理的个人记忆、活动引导和跨会话接续。记忆可在设置中关闭，也可查看并删除已保存原话。
 
-候选按工作区、主题和短语匹配。同一来源不重放，当天连续重复的原话跳过。不同时间允许再次陈述同一事实。支持或反驳为 ±1、±2；明确否认或结束用 -4 重置为 -2，明确确认或恢复用 4 恢复至至少 2，不累计确认分。逐条按时间重算，范围 -3 至 5。正权重候选最多 8 项进入会话索引，最近依据时间随附。删除原话时级联删除本条投票，其他独立证据仍可保留同名候选。删除否认依据可能恢复旧判断。停用记忆可阻止后续回写，无法撤回已经发给模型的内容。
+## 安装
 
-本地运行 `node --test plugins/dsh-explore/inference.test.mjs`，需要支持 node:sqlite 的 Node 24。宿主还需要 @deepseek-ai/dsh-llm。
+在 DeepSeek Harness Web profile 中运行：
 
-## 活动引导和接续（0.5.0）
+```sh
+    dsh plugin --profile web add github:ChosenEcho/dsh-explore
+```
 
-[引导词](guidance.md)随预设加载。用户说“我想拍纪录片”只表达意向，说“今天录了三段环境声，还没决定用哪段”才有进展。同一轮后台整理最多追加一条活动记录，无需额外模型调用。没有文件的活动也可以接续。
+也可把仓库地址交给有本机 profile 访问权限的 AI 助手，要求先检查 Harness 与 Node.js 版本、确认 profile 路径、备份配置，再按官方流程安装，并在重启后确认插件加载。执行前查看计划修改的文件。升级前备份 profile。卸载运行 dsh plugin --profile web remove dsh-explore，不会删除工作区作品。
 
-同一工作区的新会话带最近 5 项摘要。助手用 activity_search 查旧活动，用 activity_read 按每页 12 条读取时间、原话、进展、决定、遗留问题和相关活动。时间是消息时间。文件仅核验用户原话中的工作区相对路径，读详情时再次检查，不读写内容。设置中展开对应原话可看进展，删除原话会移除该次进展。关闭记忆后保留通用引导。不会扫描历史会话。
+## 对话示例
 
-离线复验可在仓库根运行 node --test plugins/dsh-explore/*.test.mjs 和 node scripts/explore-activities.mjs。后者使用已保存的合成案例，重新请求模型须另行授权。
-W3 最小适配已本地实现。创作、想象和引用可支持兴趣猜想，故事经历不能直接认定为用户事实。沿用当前用户消息及权重流程，不自动采集编辑器内容，不新增文件关联。同一猜想的相同原文不重复正向累计。语义重复和推测质量仍需真实模型验证，本地测试使用模拟响应。尚未部署。
+- “我想试着拍一部关于旧街的短纪录片。”
+- “上次采访还留下哪些问题？”
+- “这条先别记下来。”
+
+## 主要能力
+
+- Explore 会话预设，可选择开启个人记忆。
+- 在设置中关闭记忆、查看或删除保存的原话。
+- 活动摘要帮助后续会话继续未完成的尝试。
+- 关闭个人记忆后，通用活动引导仍可使用。
+
+## 兼容性与限制
+
+需要 Harness Web profile、Node.js 24+ 及包所需运行时能力。保存的记忆按 profile 跨工作区共享。关闭记忆会停止后续读写，但无法撤回已发送给模型的内容。请勿输入凭据或敏感材料。离线测试不证明真实模型提取和引导质量。
+
+所有插件包声明 DeepSeek Harness >=0.3.0-rc.3 和 Node.js >=24。桌面端与所有 Harness 版本的兼容性不由此声明保证。
+
+## 构建与测试
+
+```sh
+    node --test *.test.mjs
+
+活动处理细节见 usage.md，引导词见 guidance.md。
+
+离线测试和构建用于检查工程行为，不能单独证明所有模型、宿主版本或设备上的表现。
+
+## 一起试试插件矩阵
+
+[查看系列索引与其他独立插件](https://github.com/ChosenEcho/dsh-plugin-index)。反馈问题时请附 Harness 与 Node.js 版本、复现步骤和脱敏日志。请勿上传私人文档、凭据或完整会话记录。
+
+---
+
+MIT License · 许可证文本见 [LICENSE](LICENSE)。第三方许可信息见仓库中的对应文件。
