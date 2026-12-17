@@ -54,3 +54,7 @@
 ---
 
 MIT License · 许可证文本见 [LICENSE](LICENSE)。第三方许可信息见仓库中的对应文件。
+
+## 0.5.1
+
+Fix settings activation when DSH_HOME is unset or blank. Default to ~/.dsh and preserve existing databases. Declare the packaged PNG icon and add an activation regression test. Offline tests passed. Desktop UI after restart remains unverified.

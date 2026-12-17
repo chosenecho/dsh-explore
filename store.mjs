@@ -1,9 +1,14 @@
 import { mkdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
 export function connect(ctx) {
-  const dir = join(process.env.DSH_HOME, 'explore')
+  const configured = process.env.DSH_HOME
+  const home = configured?.trim() ? configured : '~/.dsh'
+  const root = home === '~' ? homedir()
+    : home.startsWith('~/') || home.startsWith('~\\') ? join(homedir(), home.slice(2)) : home
+  const dir = resolve(root, 'explore')
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   // Leave the legacy notes.sqlite untouched, including its journal and WAL.
   const db = new DatabaseSync(join(dir, 'profiles.sqlite'))
