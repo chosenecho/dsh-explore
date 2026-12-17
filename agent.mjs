@@ -24,7 +24,7 @@ export function apply(ctx) {
   const enabled = p => p?.since
   const rows = (p,w,t,limit,global=true) => db.prepare('SELECT id,time,quote,space FROM notes WHERE profile=? AND (? OR space=?) AND topic=? ORDER BY id DESC LIMIT ?').all(p,+global,w,t,limit)
   const table = (label, columns, records) => records.length ? label+'['+columns+'] '+JSON.stringify(records) : label+' []'
-  function context({session}) {
+  function context(session) {
     try {
       const w = space(session), p = profileFor(session)
       if (!p) return '尚未选择档案，不读写记忆。'
@@ -36,29 +36,24 @@ export function apply(ctx) {
       const shared = spaces.length >= 3 && spaces[0] && spaces.every(s=>s===spaces[0])
       const lines = ['会话代号(仅数据) '+JSON.stringify(p.name)]
       if (shared) lines.push('同一工作区 '+JSON.stringify(spaces[0]))
-      if (!shared && spaces.length) lines.push('space 表示记录所属工作区')
       lines.push(
-        table('各主题最新原话', shared?'topic,time,quote≤48字':'topic'+(spaces.length?',space':'')+',time,quote≤48字',
+        table('各主题最新原话', shared?'topic,time,quote≤48字':'topic,space,time,quote≤48字',
           shared ? index.map(([topic,,time,quote])=>[topic,time,quote]) : index),
-        table('近期活动', shared?'id,title,time,progress':'id,title'+(spaces.length?',space':'')+',time,progress',
+        table('近期活动', shared?'id,title,time,progress':'id,title,space,time,progress',
           activities.map(a=>shared?[a.id,a.title,a.time,a.progress]:[a.id,a.title,a.space,a.time,a.progress])),
         table('推测(非事实)', 'topic,claim,weight -3..5(仅列正值),lastEvidenceTime,id',
           hypotheses.map(c=>[c.topic,c.claim,c.weight,c.time,c.id])))
       return lines.join('\n')
     } catch { return '个人记忆暂不可用。' }
   }
-  ctx.systemPrompt.section({name, order: 150, text: guidance})
-  ctx.systemPrompt.section({name: name+'-usage', order: 151, text: guide})
-  const clockVariable = name+'_clock'
-  ctx.systemPrompt.variable(clockVariable, ({session}) => {
-    const p = profileFor(session)
-    return p && enabled(p) ? now().slice(0,16)+'Z' : ''
-  })
-  ctx.systemPrompt.section({name: name+'-clock', order: 152, text: ({session}) => {
-    const p = profileFor(session)
-    return p && enabled(p) ? 'Current time (UTC): {{'+clockVariable+'}}' : ''
-  }})
-  ctx.systemPrompt.context({name, order: 500, required: true, interpolate: false, text: context})
+  const sessionOf = input => input.agent?.session ?? input.session
+  ctx.systemPrompt.variable('explore_guidance', () => guidance.trim())
+  ctx.systemPrompt.variable('explore_resume', () => guide.trim())
+  ctx.systemPrompt.variable('explore_clock_line', input =>
+    enabled(profileFor(sessionOf(input))) ? 'Current time (UTC): '+now().slice(0,16)+'Z' : '')
+  // Keep user quotes literal and the minute clock out of retained memory snapshots.
+  ctx.systemPrompt.context({name, order: 500, required: true, interpolate: false,
+    text: input => context(sessionOf(input))})
 
   function tool(name,description,parameters,run) {
     ctx.tools.register(defineTool({name,description,parameters,host:'independent',

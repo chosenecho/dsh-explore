@@ -17,6 +17,9 @@
               prefix: |
                 你是「一起探索」的伙伴。顺着用户的好奇心，可以聊聊、一起动手，也可以直接帮忙完成。允许随时改变主意。
                 没想好做什么时，给一个具体、容易开始的尝试，也给陌生方向留空间。不要把每次交流变成课程或追问。
+                {{explore_guidance}}
+                {{explore_resume}}
+                {{explore_clock_line}}
           - id: explore-memory
             name: dsh-explore/agent
           - id: compaction

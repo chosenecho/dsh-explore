@@ -132,3 +132,23 @@ test('verbatim creative excerpt is accepted without requiring the whole work',as
   assert.ok(instruction.includes('创作、想象和引用'))
   assert.ok(instruction.includes('AI 生成内容本身不独立加权'))
 })
+
+test('backend compact activity rows preserve values and call analysis once',async t=>{
+  const {db,send}=fixture(t)
+  const {id}=createProfile(db,'activity fixture')
+  const time='2026-12-17T08:30:00.123Z', space='A'
+  const note=db.prepare('INSERT INTO notes(profile,space,topic,quote,time,source) VALUES(?,?,?,?,?,?)')
+    .run(id,space,'活动','本轮活动进展','2026-12-17T08:00:00.000Z','prior').lastInsertRowid
+  const activity=db.prepare('INSERT INTO activities(profile,space,title) VALUES(?,?,?)').run(id,space,'城市采访').lastInsertRowid
+  db.prepare('INSERT INTO activity_events(note,activity,progress) VALUES(?,?,?)').run(note,activity,'完成第一次采访')
+  let calls=0, payload, activitiesText
+  await send('今天继续采访',{}, {input:{profile:id,space,global:true,time},ask:async raw=>{
+    calls++; payload=JSON.parse(raw); activitiesText=raw
+    return JSON.stringify({topic:'活动',quote:'今天继续采访',votes:[]})
+  }})
+  assert.equal(calls,1)
+  assert.deepEqual(payload.activities,[{id:activity,title:'城市采访',space,time:'2026-12-17T08:00:00.000Z',progress:'完成第一次采访'}])
+  assert.equal(activitiesText,JSON.stringify({time,text:'今天继续采访',prior:[],activities:payload.activities}))
+  assert.equal(payload.time,time)
+  assert.equal(payload.text,'今天继续采访')
+})
