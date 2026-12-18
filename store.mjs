@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { initializeMemory } from './memory-store.mjs'
 
 export function connect(ctx) {
   const configured = process.env.DSH_HOME
@@ -51,6 +52,7 @@ export function connect(ctx) {
       UPDATE profiles SET generation=generation+1 WHERE id=OLD.profile;
     END;
     COMMIT;`)
+    initializeMemory(db)
     ctx.on('dispose', () => db.close())
     return db
   } catch (error) {
