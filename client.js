@@ -223,7 +223,7 @@ window.__ModuleLoader__.load({ id:'dsh-explore', factory(require) {
    )
   )
  }
- function DetailNav({onBack,label}) { return h('div',{className:'ex-detail-nav'},h('button',{type:'button',className:'ex-back',onClick:onBack},h(Icon,{name:'left',size:16}),'返回'),h('span',{className:'ex-inline-note'},label||'一起探索')) }
+ function DetailNav({onBack,label}) { return h('div',{className:'ex-detail-nav'},h('button',{type:'button',className:'ex-back',onClick:onBack},h(Icon,{name:'left',size:16}),'返回'),h('span',{className:'ex-inline-note'},label||'一起试试 · Try Together')) }
  function RecordDetail({record,detailData,data,loading,error,onBack,onRetry,onOpenRecord,onArchive,onDelete,pending,setPending,busy}) {
   if(loading) return h('div',{className:'ex-detail-page'},h(DetailNav,{onBack}),h(InlineLoading,{label:'正在读取这条记忆…'}))
   if(error||!detailData) return h('div',{className:'ex-detail-page'},h(DetailNav,{onBack}),h('div',{className:'ex-alert',role:'alert'},error||'这条记忆暂时无法读取。',h('button',{type:'button',className:'ex-secondary-button',onClick:onRetry},'重试')))
@@ -342,9 +342,9 @@ window.__ModuleLoader__.load({ id:'dsh-explore', factory(require) {
    try {const result=await api('activity-read',{profileId:data.profile.id,id:detail.id,before:detailData.before});if(result.activity)setDetailData({...result.activity,events:[...detailData.events,...result.activity.events]})} catch {setDetailError('未能读取更早的活动记录。')} finally {setDetailBusy(false)}
   }
   function retryDetail() {setDetailStack(stack=>{if(!stack.length)return stack;const copy=[...stack];copy[copy.length-1]={...copy[copy.length-1],nonce:(copy[copy.length-1].nonce||0)+1};return copy})}
-  if(!data) return h('section',{className:'ex-space','aria-label':'一起探索个人空间'},h('style',null,css),error?h('div',{className:'ex-main'},h('div',{className:'ex-page'},h('div',{className:'ex-alert',role:'alert'},error,h('button',{type:'button',className:'ex-secondary-button',onClick:()=>{setError('');setBusy(true);reload().catch(()=>setError('无法加载个人空间。')).finally(()=>setBusy(false))}}, '重试')))):h(Loading,{label:'正在打开个人空间…'}))
-  if(!data.profile) return h('section',{className:'ex-space','aria-label':'一起探索个人空间','aria-busy':busy},h('style',null,css),
-   h('aside',{className:'ex-rail'},h('div',{className:'ex-brand'},h('span',{className:'ex-brand-mark'},h(Icon,{name:'compass',size:25})),h('span',null,'一起探索'))),
+  if(!data) return h('section',{className:'ex-space','aria-label':'一起试试 · Try Together 个人空间'},h('style',null,css),error?h('div',{className:'ex-main'},h('div',{className:'ex-page'},h('div',{className:'ex-alert',role:'alert'},error,h('button',{type:'button',className:'ex-secondary-button',onClick:()=>{setError('');setBusy(true);reload().catch(()=>setError('无法加载个人空间。')).finally(()=>setBusy(false))}}, '重试')))):h(Loading,{label:'正在打开个人空间…'}))
+  if(!data.profile) return h('section',{className:'ex-space','aria-label':'一起试试 · Try Together 个人空间','aria-busy':busy},h('style',null,css),
+   h('aside',{className:'ex-rail'},h('div',{className:'ex-brand'},h('span',{className:'ex-brand-mark'},h(Icon,{name:'compass',size:25})),h('span',null,'一起试试 · Try Together'))),
    h('div',{className:'ex-main'},h('div',{className:'ex-onboarding'},h('div',{className:'ex-onboarding-card'},h('span',{className:'ex-empty-icon'},h(Icon,{name:'compass',size:22})),h('h2',null,'建立你的个人空间'),h('p',null,'给这个空间一个代号，开始记录关于你的经历、兴趣和活动。记忆会在正常对话中逐渐积累。'),h('form',{onSubmit:event=>{event.preventDefault();createProfile()}},h('input',{value:profileName,onChange:event=>setProfileName(event.target.value),placeholder:'输入档案代号','aria-label':'档案代号',maxLength:64}),h('button',{type:'submit',className:'ex-primary-button',disabled:busy||!profileName.trim()},'新建档案')),error&&h('p',{className:'ex-alert',role:'alert',style:{marginTop:'12px',marginBottom:0}},error))))
   )
   const rootPage={about:'about',activities:'activities',timeline:'timeline',manage:'manage'}[nav]
@@ -359,8 +359,8 @@ window.__ModuleLoader__.load({ id:'dsh-explore', factory(require) {
   else if(nav==='activities') content=h(ActivitiesPage,{data,openActivity:openActivity,onSearch:()=>open({type:'search'})})
   else if(nav==='timeline') content=h(TimelinePage,{data,openRecord,openActivity,limit:timelineLimit,more:()=>setTimelineLimit(value=>value+100),onSearch:()=>open({type:'search'})})
   else content=h(ManagePage,{data,status,busy,error,profileName,setProfileName,onCreate:createProfile,onSelect:id=>mutate('select',{id}),onToggle:()=>mutate(data.enabled?'off':'on',{id:data.profile.id}),onRecord:openRecord,onArchive:archive,onDeleteRecord:deleteRecord,onDeleteNote:deleteNote,onMoreNotes:moreNotes,pending,setPending,manageTab,setManageTab:tab=>{if(tab==='search'){setManageTab('records');setDetailStack([{type:'search'}]);setSearch('')}else setManageTab(tab)}})
-  return h('section',{className:'ex-space','aria-label':'一起探索个人空间','aria-busy':busy},h('style',null,css),
-   h('aside',{className:'ex-rail'},h('div',{className:'ex-brand'},h('span',{className:'ex-brand-mark'},h(Icon,{name:'compass',size:25})),h('span',null,'一起探索')),h('div',{className:'ex-identity'},h('span',{className:'ex-avatar'},(data.profile.name||'我').trim().slice(0,1)),h('div',{className:'ex-id-copy'},h('span',{className:'ex-id-name'},data.profile.name),h('span',{className:'ex-presence'+(data.enabled?'':' is-off')},data.enabled?'记忆已开启':'记忆已关闭'))),h('nav',{className:'ex-nav','aria-label':'个人空间导航'},NAV.map(([id,label,icon])=>h('button',{key:id,type:'button',className:'ex-nav-item'+(!detail&&nav===id?' is-active':''),'aria-current':!detail&&nav===id?'page':undefined,onClick:()=>go(id)},h(Icon,{name:icon,size:18}),h('span',null,label)))),h('p',{className:'ex-rail-note'},'这里只显示当前档案。切换档案请前往记忆管理。')),
+  return h('section',{className:'ex-space','aria-label':'一起试试 · Try Together 个人空间','aria-busy':busy},h('style',null,css),
+   h('aside',{className:'ex-rail'},h('div',{className:'ex-brand'},h('span',{className:'ex-brand-mark'},h(Icon,{name:'compass',size:25})),h('span',null,'一起试试 · Try Together')),h('div',{className:'ex-identity'},h('span',{className:'ex-avatar'},(data.profile.name||'我').trim().slice(0,1)),h('div',{className:'ex-id-copy'},h('span',{className:'ex-id-name'},data.profile.name),h('span',{className:'ex-presence'+(data.enabled?'':' is-off')},data.enabled?'记忆已开启':'记忆已关闭'))),h('nav',{className:'ex-nav','aria-label':'个人空间导航'},NAV.map(([id,label,icon])=>h('button',{key:id,type:'button',className:'ex-nav-item'+(!detail&&nav===id?' is-active':''),'aria-current':!detail&&nav===id?'page':undefined,onClick:()=>go(id)},h(Icon,{name:icon,size:18}),h('span',null,label)))),h('p',{className:'ex-rail-note'},'这里只显示当前档案。切换档案请前往记忆管理。')),
    h('main',{className:'ex-main'},error&&h('div',{className:'ex-page',style:{paddingBottom:0}},h('div',{className:'ex-alert',role:'alert'},error,h('button',{type:'button',className:'ex-secondary-button',onClick:()=>setError('')},'知道了'))),content)
   )
  }
@@ -386,5 +386,5 @@ window.__ModuleLoader__.load({ id:'dsh-explore', factory(require) {
  return {inject:['slots'],apply(ctx){
   const slot='conversation.session.header.actions'
   ctx.effect(()=>ctx.slots.inject(slot,()=>ctx.slots.register({name:slot,id:'explore-owner'},Owner)))
-  ctx.slots.inject('settings.section',()=>ctx.slots.register({name:'settings.section',id:'explore-memory',order:15,label:()=> '一起探索'},Page))}}
+  ctx.slots.inject('settings.section',()=>ctx.slots.register({name:'settings.section',id:'explore-memory',order:15,label:()=> '一起试试 · Try Together'},Page))}}
 }})

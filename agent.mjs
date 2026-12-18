@@ -50,7 +50,7 @@ export function apply(ctx) {
       const w = space(session), p = profileFor(session)
       if (p) invalidate(p.id,p.generation)
       if (!p) return '尚未选择档案，不读写记忆。'
-      if (!enabled(p)) return '个人记忆已关闭，禁止读写。可在设置中的「一起探索」页管理。'
+      if (!enabled(p)) return '个人记忆已关闭，禁止读写。可在设置中的「一起试试 · Try Together」页管理。'
       const index = topics.flatMap(t => rows(p.id,w,t,1).map(r => [t,r.space,r.time,r.quote.slice(0,48)]))
       const activities = search(db,{profile:p.id,space:w,global:true},'',5)
       const hypotheses = candidates(db,{profile:p.id,global:true,space:w}).filter(c=>c.weight>0).sort((a,b)=>b.weight-a.weight).slice(0,8)
@@ -156,7 +156,7 @@ export function apply(ctx) {
   const report = (profile,generation) => {
     if (observedGeneration.get(profile)!==generation || db.prepare('SELECT generation FROM profiles WHERE id=?').get(profile)?.generation!==generation) return
     setMemoryStatus(profile,{state:'failed',generation,message:'本次个人记忆整理失败，未提交整理结果。后续消息仍可整理。',time:now(),waiting:waitingFor(profile)})
-    ctx.logger.warn('Explore: 本次个人记忆整理失败，未提交整理结果。')
+    ctx.logger.warn('Try Together: 本次个人记忆整理失败，未提交整理结果。')
   }
   ctx.on('session/event', (session,event) => {
     if (lifetime.signal.aborted) return

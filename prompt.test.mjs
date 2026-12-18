@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { connect } from './store.mjs'
 import { createProfile, setEnabled } from './profiles.mjs'
-test('enabled Explore prompt includes guidance.md and usage.md exactly once each', async t => {
+test('enabled Try Together prompt includes guidance.md and usage.md exactly once each', async t => {
   const hooks = registerHooks({
     resolve(name, context, next) {
       if (name === '@deepseek-ai/dsh-tools' || name === '@deepseek-ai/dsh-llm') {

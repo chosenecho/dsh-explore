@@ -2,7 +2,7 @@
   "icon": "./icons/icon.png",
   "name": "dsh-explore",
   "private": false,
-  "version": "0.9.0",
+  "version": "0.9.1",
   "type": "module",
   "scripts": {
     "test": "node --test *.test.mjs"

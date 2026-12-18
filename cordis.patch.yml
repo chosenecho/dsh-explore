@@ -6,7 +6,7 @@
       config:
         id: explore
         name: 一起试试 · Try Together
-        description: 聊天、查资料、编程或创作。可在一起探索中管理个人记忆，接续旧作。
+        description: 聊天、查资料、编程或创作。可在「一起试试 · Try Together」中管理个人记忆，接续旧作。
         order: 3
         plugins:
           - id: persona
@@ -23,7 +23,7 @@
                 {{explore_clock_line}}
           - id: explore-memory
             name: dsh-explore/agent
-          # Adapted from @deepseek-ai/dsh-web-app 0.3.0-rc.4 standard.patch.yml (see DSH-LICENSE). Keep the Explore clock.
+          # Adapted from @deepseek-ai/dsh-web-app 0.3.0-rc.4 standard.patch.yml (see DSH-LICENSE). Keep the Try Together clock.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:

@@ -1,8 +1,8 @@
-<p align="center"><img src="https://raw.githubusercontent.com/ChosenEcho/explore-together/main/icons/icon.png" width="112" height="112" alt="一起探索 图标"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/ChosenEcho/explore-together/main/icons/icon.png" width="112" height="112" alt="一起试试 图标"></p>
 
-<h1 align="center">一起探索 · dsh-explore</h1>
+<h1 align="center">一起试试 · Try Together</h1>
 
-<p align="center"><strong>把兴趣、尝试和下一步留在自己的掌控中。</strong><br>Explore Together</p>
+<p align="center"><strong>把兴趣、尝试和下一步留在自己的掌控中。</strong></p>
 
 <p align="center"><a href="https://github.com/ChosenEcho/dsh-plugin-index">一起试试 · Try Together</a> · <a href="https://chosenecho.github.io/dsh-plugin-index/index.json">在 Harness 中发现全部插件</a></p>
 
@@ -10,7 +10,7 @@
 
 ## 插件简介
 
-为 Harness Explore 会话提供可管理的个人记忆、活动回顾和跨会话接续。设置页是当前档案的个人空间，用来看见已经形成的认识、做过的事情、记忆变化及其依据。
+为 Harness 的「一起试试 · Try Together」会话提供可管理的个人记忆、活动回顾和跨会话接续。设置页是当前档案的个人空间，用来看见已经形成的认识、做过的事情、记忆变化及其依据。
 
 ## 安装
 
