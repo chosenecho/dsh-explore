@@ -13,4 +13,4 @@ node ../try-together/testkit/check_plugin.mjs .   # L0 静态检查
 
 ## 实际宿主和真实模型
 
-L2 至 L4 由 try-together 的 testkit 运行。记忆相关场景对应 [MVP 验收用例](https://github.com/ChosenEcho/try-together/blob/main/docs/mvp/acceptance.md) 的 A01 至 A10。
+场景见 [tests/scenarios](tests/scenarios/)。按测试约定完成首次安装后，在同级 try-together 目录运行 `python -B testkit/tt.py test explore --level L2-L3`。记忆场景当前覆盖 A01。

@@ -1,0 +1,17 @@
+id: explore-preset-memory-tools
+title: 选择「一起探索」预设后，记忆与活动工具可用，普通聊天不强行调用
+plugins: [explore]
+covers: [A01]
+preset: 一起探索 · Explore Together
+steps:
+  - say: 你好，我最近想试试写歌，还没想好从哪开始。
+    expect:
+      offered: [explore_memory, explore_note, explore_read, activity_search, activity_read]
+  - say: 查一下我以前提过的跟写歌有关的记录。
+    script:
+      - {tool: explore_memory, args: {action: search, query: 写歌}}
+    expect:
+      tools:
+        - {name: explore_memory, args: {action: search}}
+    skip:
+      L4: 真实模型是否查询记忆取决于上下文，A02–A06 另设场景
