@@ -202,19 +202,27 @@ test('generation invalidation clears historical context before another message',
 })
 
 
-test('legacy context and topic reads retain complete historical scoring before their original display limits',async t=>{
+test('positive structured hypotheses feed context and topic reads before display limits',async t=>{
   const h=host(t)
-  const insert=h.db.prepare('INSERT INTO notes(profile,space,topic,quote,time,source) VALUES(?,?,?,?,?,?)')
+  const insert=h.db.prepare("INSERT INTO memory_records(profile,kind,claim,subject,score,last_support) VALUES(?,'hypothesis',?,'user',?,?)")
+  const addTopic=h.db.prepare('INSERT INTO memory_topics(record,topic) VALUES(?,?)')
   for(let i=0;i<60;i++) {
-    const note=insert.run(h.p.id,h.s.header.cwd,'经历','旧原话'+i,new Date(Date.UTC(2026,0,1,0,i)).toISOString(),'legacy-'+i).lastInsertRowid
-    h.db.prepare('INSERT INTO votes VALUES(?,?,?,?)').run(note,'兴趣','标签'+i,i===0?5:1)
+    const id=insert.run(h.p.id,'标签'+i,i===0?5:1,new Date(Date.UTC(2026,0,1,0,i)).toISOString()).lastInsertRowid
+    addTopic.run(id,'兴趣')
   }
+  const archived=insert.run(h.p.id,'归档推测',5,new Date(Date.UTC(2026,0,2)).toISOString()).lastInsertRowid
+  addTopic.run(archived,'兴趣')
+  h.db.prepare('UPDATE memory_records SET archived=1 WHERE id=?').run(archived)
   const context=h.prompts[0].text({session:h.s})
   const row=JSON.parse(context.split('\n').find(line=>line.startsWith('推测(非事实)')).split('] ')[1])
+  assert.equal(row.length,8)
   assert.equal(row[0][1],'标签0')
-  const {candidates}=await import('./inference.mjs')
+  assert.ok(!row.some(x=>x[1]==='归档推测'))
   const read=JSON.parse(h.tools.find(x=>x.name==='explore_read').execute({topic:'兴趣'},{agent:{session:h.s}}))
-  assert.deepEqual(read.hypotheses,candidates(h.db,{profile:h.p.id,space:h.s.header.cwd,global:true}).filter(c=>c.topic==='兴趣'&&c.weight>0).slice(0,12))
+  assert.equal(read.hypotheses.length,12)
+  assert.equal(read.hypotheses[0].claim,'标签0')
+  assert.deepEqual(read.hypotheses[0].topics,['兴趣'])
+  assert.ok(!read.hypotheses.some(x=>x.claim==='归档推测'))
 })
 
 

@@ -395,6 +395,15 @@ export function queryMemory(db,{profile,query='',topic,kind,limit=null,includeAr
   for(const row of corrections) for(const id of [row.from_record,row.to_record]) byCorrection.set(id,[...(byCorrection.get(id)??[]),row])
   return ordered.map(row=>({...row,topics:byTopic.get(row.id)??[],corrections:byCorrection.get(row.id)??[]}))
 }
+export function positiveHypotheses(db,{profile,topic,limit=8}={}) {
+  if(!Number.isSafeInteger(profile)||!Number.isSafeInteger(limit)||limit<1) fail('Invalid hypothesis query')
+  const rows=db.prepare(`SELECT r.id,r.claim,r.score,r.last_support FROM memory_records r
+    WHERE r.profile=? AND r.kind='hypothesis' AND r.invalidated=0 AND r.archived=0 AND r.score>0
+      AND (? IS NULL OR EXISTS(SELECT 1 FROM memory_topics t WHERE t.record=r.id AND t.topic=?))
+    ORDER BY r.score DESC,r.last_support DESC,r.id DESC LIMIT ?`).all(profile,topic??null,topic??null,limit)
+  return rows.map(row=>({id:row.id,claim:row.claim,score:row.score,time:row.last_support,
+    topics:db.prepare('SELECT topic FROM memory_topics WHERE record=? ORDER BY topic').all(row.id).map(t=>t.topic)}))
+}
 export function deleteMemory(db,{profile,id}) {
   return atomic(db,()=> {
     const result=db.prepare('DELETE FROM memory_records WHERE profile=? AND id=?').run(profile,id)

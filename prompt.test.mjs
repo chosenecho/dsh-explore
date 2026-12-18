@@ -63,14 +63,17 @@ test('enabled Try Together prompt includes guidance.md and usage.md exactly once
     assert.equal((fixed + prompt).split(body).length - 1, 1, file)
     assert.equal(prompt.split(body).length - 1, 0, 'dynamic ' + file)
   }
-  assert.match(fixed, /不要根据记忆主动建议新活动/)
+  assert.match(fixed, /用户表达想探索或接续时，可以基于当前需要和已有上下文/)
+  assert.doesNotMatch(fixed, /不要根据记忆主动建议新活动/)
   await t.test('shared and distinct workspaces preserve row values', () => {
     const time = '2026-12-17T08:30:00.123Z'
     const quote = '{{explore_clock_line}}我喜欢"摄影", [活动]\n第二行'
     const add = db.prepare('INSERT INTO notes(profile,space,topic,quote,time,source) VALUES(?,?,?,?,?,?)')
     const note = add.run(id,home,'兴趣',quote,time,'a').lastInsertRowid
     add.run(id,home,'能力','录音',time,'b')
-    db.prepare('INSERT INTO votes VALUES(?,?,?,?)').run(note,'兴趣','摄影',2)
+    db.prepare('INSERT INTO votes VALUES(?,?,?,?)').run(note,'兴趣','旧投票',2)
+    const hypothesis = db.prepare("INSERT INTO memory_records(profile,kind,claim,subject,score,last_support) VALUES(?,'hypothesis','摄影','user',2,?)").run(id,time).lastInsertRowid
+    db.prepare('INSERT INTO memory_topics(record,topic) VALUES(?,?)').run(hypothesis,'兴趣')
     const aid = db.prepare('INSERT INTO activities(profile,space,title) VALUES(?,?,?)').run(id,home,'街拍').lastInsertRowid
     db.prepare('INSERT INTO activity_events(note,activity,progress) VALUES(?,?,?)').run(note,aid,'已拍摄')
     const render = () => memory.text(input).split('\n')
@@ -79,7 +82,7 @@ test('enabled Try Together prompt includes guidance.md and usage.md exactly once
     assert.ok(shared.includes('同一工作区 '+JSON.stringify(home)))
     assert.deepEqual(read(shared,'各主题'), [['能力',time,'录音'],['兴趣',time,quote]])
     assert.deepEqual(read(shared,'近期活动'), [[aid,'街拍',time,'已拍摄']])
-    assert.deepEqual(read(shared,'推测'), [['兴趣','摄影',2,time,note]])
+    assert.deepEqual(read(shared,'推测'), [['兴趣','摄影',2,time,hypothesis]])
     const other = join(home,'other')
     add.run(id,other,'经历','出游',time,'c')
     const mixed = render()
@@ -89,8 +92,22 @@ test('enabled Try Together prompt includes guidance.md and usage.md exactly once
   })
   await t.test('empty records do not claim an omitted workspace field', () => {
     db.prepare('DELETE FROM notes').run()
+    db.prepare('DELETE FROM memory_records').run()
     assert.doesNotMatch(memory.text({session}),/space 表示记录所属工作区/)
     assert.match(memory.text({session}),/各主题最新原话 \[\]\n近期活动 \[\]/)
+  })
+  await t.test('memory snapshot is not hidden by a character budget', () => {
+    const time = '2026-12-17T08:30:00.123Z'
+    const long = '长'.repeat(1500)
+    const insert = db.prepare("INSERT INTO memory_records(profile,kind,claim,subject,score,last_support) VALUES(?,'fact',?,'user',0,?)")
+    for (let i=0;i<20;i++) {
+      const record = insert.run(id, long+i, time).lastInsertRowid
+      db.prepare('INSERT INTO memory_topics(record,topic) VALUES(?,?)').run(record,'经历')
+    }
+    const text = memory.text(input)
+    assert.ok(text.length > 24000)
+    assert.ok(text.includes(long+'19'))
+    assert.doesNotMatch(text,/超出字符预算/)
   })
   setEnabled(db,id,false)
   assert.doesNotMatch(render(),/Current time/)

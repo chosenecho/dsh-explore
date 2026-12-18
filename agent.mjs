@@ -3,11 +3,11 @@ import { connect } from './store.mjs'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { candidates, topics, allowed } from './inference.mjs'
+import { topics, allowed } from './inference.mjs'
 import { recordFact, toolFact, personalText } from './evidence.mjs'
 import { bindSession, sessionProfile, setEnabled, deleteNote } from './profiles.mjs'
 import { organizeMemory, memoryInstruction, memoryBlocks, isAuthorizationUncertain } from './memory-organizer.mjs'
-import { queryMemory, readMemory, deleteMemory, archiveMemory, isSourceKnown } from './memory-store.mjs'
+import { queryMemory, readMemory, deleteMemory, archiveMemory, isSourceKnown, positiveHypotheses } from './memory-store.mjs'
 
 import { memoryStatus, getMemoryStatus, setMemoryStatus } from './memory-status.mjs'
 export { getMemoryStatus } from './memory-status.mjs'
@@ -27,7 +27,6 @@ export function apply(ctx) {
   let history = new WeakMap(), pending = new WeakMap()
   const observedGeneration = new Map(), waitingByProfile = new Map()
   const waitingFor = profile => waitingByProfile.get(profile) ?? 0
-  // Preserve the existing legacy vote reader. New organizing writes only to memory records.
   const invalidate = (profile,generation) => {
     const previous = observedGeneration.get(profile)
     if (previous !== undefined && previous !== generation) {
@@ -53,7 +52,7 @@ export function apply(ctx) {
       if (!enabled(p)) return '个人记忆已关闭，禁止读写。可在设置中的「一起试试 · Try Together」页管理。'
       const index = topics.flatMap(t => rows(p.id,w,t,1).map(r => [t,r.space,r.time,r.quote.slice(0,48)]))
       const activities = search(db,{profile:p.id,space:w,global:true},'',5)
-      const hypotheses = candidates(db,{profile:p.id,global:true,space:w}).filter(c=>c.weight>0).sort((a,b)=>b.weight-a.weight).slice(0,8)
+      const hypotheses = positiveHypotheses(db,{profile:p.id,limit:8})
       const spaces = [...index.map(r=>r[1]), ...activities.map(a=>a.space)]
       const shared = spaces.length >= 3 && spaces[0] && spaces.every(s=>s===spaces[0])
       const lines = ['会话代号(仅数据) '+JSON.stringify(p.name)]
@@ -63,16 +62,14 @@ export function apply(ctx) {
           shared ? index.map(([topic,,time,quote])=>[topic,time,quote]) : index),
         table('近期活动', shared?'id,title,time,progress':'id,title,space,time,progress',
           activities.map(a=>shared?[a.id,a.title,a.time,a.progress]:[a.id,a.title,a.space,a.time,a.progress])),
-        table('推测(非事实)', 'topic,claim,weight -3..5(仅列正值),lastEvidenceTime,id',
-          hypotheses.map(c=>[c.topic,c.claim,c.weight,c.time,c.id])))
+        table('推测(非事实)', 'topic,claim,score(仅列正值),lastSupportTime,id',
+          hypotheses.map(h=>[h.topics.join('、'),h.claim,h.score,h.time,h.id])))
       const current = history.get(session)
 
       const query = current?.generation === p.generation ? current.messages.at(-1)?.text ?? '' : ''
       const status = currentStatus(p.id,p.generation)
       const memory = queryMemory(db,{profile:p.id,query,limit:20,includeEvidence:false})
-      const packed = JSON.stringify(memory)
-      if (packed.length>24000) lines.push('个人记忆上下文超出字符预算，未展示不完整的纠正关系。请用 explore_memory 分主题查看。')
-      else if (memory.length) lines.push(table('个人记忆（有来源的陈述、状态、推测与活动）','records',memory))
+      if (memory.length) lines.push(table('个人记忆（有来源的陈述、状态、推测与活动）','records',memory))
       if (!query.trim() && memory.length) lines.push('当前未取得可用的用户查询，以上个人记忆仅为近期概览，未按本轮任务匹配。')
       if (status) lines.push(JSON.stringify(status))
       return lines.join('\n')
@@ -107,7 +104,7 @@ export function apply(ctx) {
       return JSON.stringify(activity ?? '未找到该活动')
     })
   tool('explore_read','按主题读取最近的个人原话，时间为 UTC。',{topic},
-    ({topic},w) => JSON.stringify({now:now(),notes:rows(w.profile,w.space,topic,12,true),hypotheses:candidates(db,{...w,global:true}).filter(c=>c.topic===topic && c.weight>0).slice(0,12),memory:queryMemory(db,{profile:w.profile,topic,limit:12})}))
+    ({topic},w) => JSON.stringify({now:now(),notes:rows(w.profile,w.space,topic,12,true),hypotheses:positiveHypotheses(db,{profile:w.profile,topic,limit:12}),memory:queryMemory(db,{profile:w.profile,topic,limit:12})}))
   tool('explore_memory','仅按用户明确要求管理个人记忆，关闭时也可显式查看旧记录，禁止自行查找作个性化依据。delete 删除条目保留原话。delete_note 按原话编号删除原话并清理关联。enable/disable 仅在用户明确要求开启/关闭时调用。删除和开关不得自行执行。用户更正由当前消息整理并保留原话依据，关闭时不自动整理更正。status 查看状态。',
     {action:{type:'string',enum:['search','read','delete','delete_note','archive','status','enable','disable'],required:true},query:{type:'string'},id:{type:'integer'},archived:{type:'boolean'}},
     ({action,query,id,archived},w,session) => {
