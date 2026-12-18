@@ -1,10 +1,10 @@
-<p align="center"><img src="https://raw.githubusercontent.com/ChosenEcho/dsh-explore/main/icons/icon.png" width="112" height="112" alt="一起探索 图标"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/ChosenEcho/explore-together/main/icons/icon.png" width="112" height="112" alt="一起探索 图标"></p>
 
 <h1 align="center">一起探索 · dsh-explore</h1>
 
-<p align="center"><strong>把兴趣、尝试和下一步留在自己的掌控中。</strong><br>Together Explore</p>
+<p align="center"><strong>把兴趣、尝试和下一步留在自己的掌控中。</strong><br>Explore Together</p>
 
-<p align="center"><a href="https://github.com/ChosenEcho/dsh-plugin-index">一起试试 · Together With Me</a> · <a href="https://chosenecho.github.io/dsh-plugin-index/index.json">在 Harness 中发现全部插件</a></p>
+<p align="center"><a href="https://github.com/ChosenEcho/dsh-plugin-index">一起试试 · Try Together</a> · <a href="https://chosenecho.github.io/dsh-plugin-index/index.json">在 Harness 中发现全部插件</a></p>
 
 ---
 
@@ -16,7 +16,7 @@
 
 在 DeepSeek Harness Web profile 中运行：
 
-    dsh plugin --profile web add github:ChosenEcho/dsh-explore
+    dsh plugin --profile web add github:ChosenEcho/explore-together
 
 也可把仓库地址交给有本机 profile 访问权限的 AI 助手，要求先检查 Harness 与 Node.js 版本、确认 profile 路径、备份配置，再按官方流程安装，并在重启后确认插件加载。执行前查看计划修改的文件。升级前备份 profile。卸载运行 dsh plugin --profile web remove dsh-explore，不会删除工作区作品。
 

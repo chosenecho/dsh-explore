@@ -5,7 +5,7 @@
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: explore
-        name: 一起探索 · Explore
+        name: 一起探索 · Explore Together
         description: 从好奇心出发，继续旧作或尝试新活动。在设置中创建个人档案，跨工作区使用。
         order: 3
         plugins:
