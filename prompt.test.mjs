@@ -41,7 +41,7 @@ test('enabled Explore prompt includes guidance.md and usage.md exactly once each
   const session = { id: 'test', header: { cwd: home } }
   const input = { agent: { session } }
   const patch = readFileSync(new URL('./cordis.patch.yml',import.meta.url),'utf8')
-  assert.match(patch,/complete: true\s+includeRuntimeContext: true/)
+  assert.match(patch,/complete: false\s+includeRuntimeContext: true/)
   const prefix = patch.split('prefix: |')[1].split('          - id: explore-memory')[0]
   for (const {name} of variables) assert.match(name,/^[a-z][a-z0-9_]*$/)
   const render = () => prefix.replace(/{{([^}]+)}}/g, (_,key) =>

@@ -1,11 +1,12 @@
 id: explore-preset-memory-tools
-title: 选择「一起探索」预设后，记忆与活动工具可用，普通聊天不强行调用
+title: 选择「一起试试」预设后，记忆与活动工具可用，普通聊天不强行调用
 plugins: [explore]
 covers: [A01]
-preset: 一起探索 · Explore Together
+preset: 一起试试 · Try Together
 steps:
   - say: 你好，我最近想试试写歌，还没想好从哪开始。
     expect:
+      system_counts: {"你是「一起试试」的智能伙伴": 1, "You are a coding agent": 0}
       offered: [explore_memory, explore_note, explore_read, activity_search, activity_read]
   - say: 查一下我以前提过的跟写歌有关的记录。
     script:
