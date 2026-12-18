@@ -291,6 +291,7 @@ export function commitMemory(db,input,result,options={}) {
       db.prepare('UPDATE memory_records SET score=?,last_support=? WHERE id=?').run(score,last,id)
       if(score<=-3) db.prepare('DELETE FROM memory_records WHERE id=?').run(id)
     }
+    if(result.activity) options.writeActivity(result.activity)
     if(!active()) fail('Memory disabled during commit')
     db.prepare('UPDATE memory_sources SET processed=1 WHERE id=?').run(source.id)
     return {processed:true,duplicate:false,ids:[...touched].filter(id=>db.prepare('SELECT 1 FROM memory_records WHERE id=?').get(id))}
@@ -335,7 +336,8 @@ export function commitAuthorizedMemory(db,input,{notes,scopes,result},options={}
       return {...ref,note:range.saved,start:start-range.start,end:end-range.start}
     })
     const mapped={...result,records:(result.records??[]).map(r=>({...r,evidence:mapEvidence(r.evidence)})),
-      corrections:(result.corrections??[]).map(c=>({...c,evidence:mapEvidence(c.evidence)}))}
+      corrections:(result.corrections??[]).map(c=>({...c,evidence:mapEvidence(c.evidence)})),
+      ...(result.activity?{activity:{...result.activity,...mapEvidence([{note:result.activity.note,quote:result.activity.quote}])[0]}}:{})}
     return commitMemory(db,input,mapped,options)
   })
 }

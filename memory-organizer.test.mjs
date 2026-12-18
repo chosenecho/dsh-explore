@@ -32,6 +32,80 @@ test('single request proposes then judges multiple memories and duplicate source
   assert.equal((await organizeMemory(db,input,answer)).status,'duplicate')
   assert.equal(calls,1)
 })
+test('same organizing response records a concrete activity with its source quote',async t=>{
+  const {db,input}=fixture(t)
+  const result=await organizeMemory(db,{...input,text:'我今天完成了木椅的第一版，椅背角度还没决定。'},async payload=>{
+    const source=JSON.parse(payload).sources[0]
+    return JSON.stringify({records:[],judgments:[],merges:[],corrections:[],activity:{title:'制作木椅',progress:'完成第一版',question:'椅背角度还没决定',note:source.id,quote:source.text}})
+  })
+  assert.equal(result.status,'processed')
+  assert.equal(db.prepare('SELECT progress,question FROM activity_events').get().progress,'完成第一版')
+  assert.equal(db.prepare('SELECT progress,question FROM activity_events').get().question,'椅背角度还没决定')
+  assert.equal(db.prepare('SELECT n.quote FROM activity_events e JOIN notes n ON n.id=e.note').get().quote,'我今天完成了木椅的第一版，椅背角度还没决定。')
+})
+function activityAnswer(fields) {
+  return payload=>{
+    const [n]=JSON.parse(payload).sources
+    return JSON.stringify({...JSON.parse(empty()),activity:{note:n.id,quote:n.text,...fields}})
+  }
+}
+test('a related project keeps its own history and a continuation updates only its target',async t=>{
+  const {db,input}=fixture(t)
+  await organizeMemory(db,{...input,text:'我拍到了白鹭，地点是否固定还不知道。'},activityAnswer({title:'观察白鹭',progress:'拍到白鹭',question:'地点是否固定'}))
+  const first=db.prepare('SELECT id FROM activities').get().id
+  await organizeMemory(db,{...input,source:'map',text:'我根据白鹭观察记录画好了地图。'},activityAnswer({title:'绘地图',progress:'画好地图',related:first,reason:'根据白鹭观察记录'}))
+  const links=db.prepare('SELECT a.title,e.related,e.reason FROM activity_events e JOIN activities a ON a.id=e.activity ORDER BY note').all()
+  assert.deepEqual(links.map(x=>[x.title,x.related,x.reason]),[['观察白鹭',null,null],['绘地图',first,'根据白鹭观察记录']])
+  const next={...input,session:'later',source:'return',text:'我在同一地点再次拍到白鹭，接下来想确认停留时长。'}
+  const reply=activityAnswer({id:first,progress:'同一地点再次拍到',question:'停留时长'})
+  await organizeMemory(db,next,reply)
+  assert.equal((await organizeMemory(db,next,reply)).status,'duplicate')
+  assert.deepEqual(db.prepare('SELECT question FROM activity_events WHERE activity=? ORDER BY note').all(first).map(e=>e.question),['地点是否固定','停留时长'])
+})
+test('activity insertion failure rolls back derived memory, event, title and success marker',async t=>{
+  const {db,input}=fixture(t)
+  db.exec("CREATE TRIGGER inject_failure BEFORE INSERT ON activity_events BEGIN SELECT RAISE(ABORT,'disk fault'); END")
+  const activity=activityAnswer({title:'学琴',progress:'学过钢琴'})
+  const answer=p=>JSON.stringify({...JSON.parse(result(p)),activity:JSON.parse(activity(p)).activity})
+  await assert.rejects(organizeMemory(db,input,answer),/disk fault/)
+  assert.equal(isSourceProcessed(db,input),false)
+  for(const table of ['activities','activity_events','memory_records']) assert.equal(db.prepare('SELECT count(*) n FROM '+table).get().n,0)
+  db.exec('DROP TRIGGER inject_failure')
+  assert.equal((await organizeMemory(db,input,answer)).status,'duplicate')
+  await organizeMemory(db,{...input,source:'fresh'},answer)
+  assert.equal(db.prepare('SELECT count(*) n FROM activity_events').get().n,1)
+})
+test('activity evidence is remapped to only the approved part of an uncertain message',async t=>{
+  const {db,input}=fixture(t)
+  const quote='我画好了河岸地图。',text='是否保存这段我还没想好。'+quote
+  for(const valid of [false,true]) {
+    const job=organizeMemory(db,{...input,text,source:String(valid)},payload=>{
+      const {id:note}=JSON.parse(payload).sources[0]
+      return JSON.stringify({...JSON.parse(empty()),saveScopes:[{note,start:text.indexOf(quote),end:text.length}],
+        activity:{title:'画地图',progress:'完成地图',note,quote:valid?quote:text}})
+    })
+    if(valid) await job
+    else await assert.rejects(job,/authorized/)
+  }
+  assert.deepEqual(db.prepare('SELECT quote FROM notes').all().map(r=>r.quote),[quote])
+  assert.equal(db.prepare('SELECT quote FROM notes n JOIN activity_events e ON e.note=n.id').get().quote,quote)
+})
+test('activity relation candidates stay within the source workspace',async t=>{
+  const {db,input}=fixture(t)
+  const first=await organizeMemory(db,{...input,source:'first',text:'我开始整理旧照片。'},async payload=>{
+    const source=JSON.parse(payload).sources[0]
+    return JSON.stringify({records:[],judgments:[],merges:[],corrections:[],activity:{title:'整理旧照片',progress:'开始整理',note:source.id,quote:source.text}})
+  })
+  assert.equal(first.status,'processed')
+  const id=db.prepare('SELECT id FROM activities').get().id
+  for(const key of ['related','id']) {
+    await assert.rejects(organizeMemory(db,{...input,source:key,space:'B'},activityAnswer({title:'写说明',progress:'起草',[key]:id})),/invalid .*activity/)
+  }
+  await organizeMemory(db,{...input,source:'second',space:'B',text:'我开始写照片说明。'},async payload=>{
+    assert.deepEqual(JSON.parse(payload).activities,[])
+    return JSON.stringify({records:[],judgments:[],merges:[],corrections:[]})
+  })
+})
 for (const extra of [false,true]) test('non-hypotheses stay unscored with '+(extra?'redundant confirmation':'empty judgments'),async t=>{
   const {db,input}=fixture(t)
   await organizeMemory(db,input,async payload=>{
@@ -86,6 +160,13 @@ test('mixed credentials excluded with original positions while sensitive subject
     assert.doesNotMatch(p,/abc123|secret|收入/)
     return empty()
   })
+})
+test('a question in the previous sentence does not override a request to remember',()=>{
+  const text='我想确认白鹭是不是固定在这里活动。请记下今天的观察。'
+  assert.equal(memoryBlocks({text})[0]?.text,text)
+  for(const refusal of ['不要记录','请不要把这次观察保存下来','我不想让你记住这些','别记下','请勿记录']) {
+    assert.deepEqual(memoryBlocks({text:text+refusal}),[])
+  }
 })
 test('refusal conservatively excludes the whole message including later sentences and blocks',()=>{
   const text='我不想让你记住我的密码，我喜欢钢琴。然后我想学作曲。'

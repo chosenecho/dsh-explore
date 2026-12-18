@@ -1,16 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { connect } from './store.mjs'
-import { createProfile, setEnabled } from './profiles.mjs'
+import { createProfile, setEnabled, bindSession } from './profiles.mjs'
 const hooks = registerHooks({resolve(name,ctx,next) {
   if (['@deepseek-ai/dsh-tools','@deepseek-ai/dsh-llm'].includes(name)) return {shortCircuit:true,url:'data:text/javascript,export const defineTool=x=>x,createUserMessage=x=>x'}
   return next(name,ctx)
 }})
 const {apply,getMemoryStatus} = await import('./agent.mjs')
+const {recordFact} = await import('./evidence.mjs')
 const awaitStatus = await import('./memory-status.mjs')
 const tick = () => new Promise(resolve=>setTimeout(resolve,10))
 async function until(fn) { for(let i=0;i<100;i++) { if(fn()) return; await tick() } assert.fail('background queue did not settle') }
@@ -83,6 +84,76 @@ test('completed tool receipts still store independent activity facts',async t=>{
   assert.equal(h.db.prepare('SELECT count(*) n FROM activity_events').get().n,1)
   await until(()=>h.calls.length===1 && getMemoryStatus(h.p.id)?.state==='idle')
   assert.equal(h.calls.length,1)
+})
+
+test('ordinary user activity enters memory during the existing organizing request and resumes later',async t=>{
+  const h=host(t,input=>{
+    const source=input.sources[0]
+    return {...empty,activity:{title:'木椅制作',progress:'完成第一版',question:'椅背角度待定',note:source.id,quote:'今天我完成了木椅第一版，椅背角度还没决定。'}}
+  })
+  h.user('activity','今天我完成了木椅第一版，椅背角度还没决定。')
+  await until(()=>h.calls.length===1&&getMemoryStatus(h.p.id)?.state==='idle')
+  const later=h.session('activity-followup')
+  assert.match(h.prompts[0].text({session:later}),/木椅制作/)
+  const search=h.tools.find(x=>x.name==='activity_search')
+  const items=JSON.parse(search.execute({query:'木椅'},{agent:{session:later}}))
+  assert.equal(items[0].title,'木椅制作')
+  assert.equal(items[0].progress,'完成第一版')
+  const read=h.tools.find(x=>x.name==='activity_read')
+  assert.match(read.execute({id:items[0].id},{agent:{session:later}}),/椅背角度还没决定/)
+})
+
+test('activity progress is available to a later session of the same profile',t=>{
+  const h=host(t)
+  writeFileSync(join(h.s.header.cwd,'draft.md'),'synthetic draft')
+  assert.equal(recordFact(h.db,{profile:h.p.id,space:h.s.header.cwd,source:'saved-work',
+    time:'2026-12-18T00:00:00.000Z',title:'街区旁白',progress:'完成初稿',file:'draft.md'},()=>true),true)
+  const later=h.session('later')
+  const context=h.prompts[0].text({session:later})
+  assert.match(context,/街区旁白/)
+  assert.match(context,/完成初稿/)
+  const tool=(name,args)=>h.tools.find(x=>x.name===name).execute(args,{agent:{session:later}})
+  const activities=JSON.parse(tool('activity_search',{query:'旁白'}))
+  assert.equal(activities[0].title,'街区旁白')
+  const detail=JSON.parse(tool('activity_read',{id:activities[0].id}))
+  assert.equal(detail.events[0].progress,'完成初稿')
+  assert.equal(detail.events[0].file,'draft.md')
+})
+
+test('activity progress does not cross profile boundaries on a shared workspace',t=>{
+  const h=host(t)
+  const other=createProfile(h.db,'other')
+  bindSession(h.db,'other-session',other.id)
+  assert.equal(recordFact(h.db,{profile:h.p.id,space:h.s.header.cwd,source:'private-work',
+    time:'2026-12-18T00:00:00.000Z',title:'未公开的练习',progress:'完成第一步'},()=>true),true)
+  const otherSession=h.session('other-session')
+  assert.doesNotMatch(h.prompts[0].text({session:otherSession}),/未公开的练习|完成第一步/)
+  const tool=h.tools.find(x=>x.name==='activity_search')
+  assert.equal(JSON.parse(tool.execute({query:'练习'},{agent:{session:otherSession}})).length,0)
+  const id=h.db.prepare('SELECT id FROM activities').get().id
+  const read=h.tools.find(x=>x.name==='activity_read')
+  assert.equal(JSON.parse(read.execute({id},{agent:{session:otherSession}})),'未找到该活动')
+})
+
+test('disabled and in-flight activity messages stay out of the timeline after re-enabling',async t=>{
+  let release
+  const gate=new Promise(resolve=>{release=resolve})
+  const h=host(t,async input=>{
+    await gate
+    const [n]=input.sources
+    return {...empty,activity:{title:'观鸟',progress:n.text,note:n.id,quote:n.text}}
+  })
+  h.user('before','拍到白鹭')
+  await until(()=>h.calls.length===1)
+  setEnabled(h.db,h.p.id,false)
+  h.user('off','拍到夜鹭')
+  setEnabled(h.db,h.p.id,true)
+  release()
+  h.user('after','拍到苍鹭')
+  await until(()=>h.calls.length===2 && getMemoryStatus(h.p.id)?.state==='idle')
+  assert.deepEqual(h.db.prepare('SELECT progress FROM activity_events').all().map(e=>e.progress),['拍到苍鹭'])
+  assert.doesNotMatch(JSON.stringify(h.calls[1]),/夜鹭|白鹭/)
+  assert.equal(h.db.prepare('SELECT count(*) n FROM notes WHERE quote LIKE ?').get('%夜鹭%').n,0)
 })
 
 test('a committed fact is available to context, topic and management tools',async t=>{

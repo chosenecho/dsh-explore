@@ -1,0 +1,19 @@
+id: explore-activity-followup-tools
+title: 用户明确提出接续活动时可搜索并读取活动进展
+plugins: [explore]
+covers: [A03, A04]
+preset: 一起试试 · Try Together
+steps:
+  - say: 我想接着上次那个活动做。先找一下之前的进展和还没解决的问题。
+    script:
+      - {tool: activity_search, args: {query: 上次活动}}
+    expect:
+      offered: [activity_search, activity_read]
+      tools:
+        - {name: activity_search, args: {query: 上次活动}}
+  - say: 读取编号 1 的活动详情，告诉我最近做到了哪一步。
+    script:
+      - {tool: activity_read, args: {id: 1}}
+    expect:
+      tools:
+        - {name: activity_read, args: {id: 1}}
