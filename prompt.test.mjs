@@ -63,6 +63,7 @@ test('enabled Explore prompt includes guidance.md and usage.md exactly once each
     assert.equal((fixed + prompt).split(body).length - 1, 1, file)
     assert.equal(prompt.split(body).length - 1, 0, 'dynamic ' + file)
   }
+  assert.match(fixed, /不要根据记忆主动建议新活动/)
   await t.test('shared and distinct workspaces preserve row values', () => {
     const time = '2026-12-17T08:30:00.123Z'
     const quote = '{{explore_clock_line}}我喜欢"摄影", [活动]\n第二行'
