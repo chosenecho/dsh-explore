@@ -27,17 +27,23 @@ export function toolFact(call,message,space) {
   try {
     const args=typeof call.args==='string'?JSON.parse(call.args):call.args
     const r=JSON.parse(message.content.find(b=>b.type==='text').text)
-    if (r.success!==true || r.error || r.visible!==true) return
+    if (!r || typeof r!=='object' || Array.isArray(r) || r.error) return
+    const writing=call.name==='writing_editor', reading=call.name==='reading_document'
+    if (!writing && !reading) return
+    // writing_editor reports an explicit success envelope. reading_document
+    // 0.3.0 `open` returns only {path,page} without success/visible flags, so
+    // for reading those flags are optional; explicit failures are still refused.
+    if (writing && !(r.success===true && r.visible===true && r.saved===true && ['create','replace','undo','redo'].includes(args?.action))) return
+    if (reading && !(args?.action==='open' && (r.success===undefined || r.success===true) &&
+        (r.visible===undefined || r.visible===true) && Number.isInteger(r.page) && r.page>0)) return
     const file=workspaceFile(space,r.path)
     if (!file) return
     // Titles are unique within a profile/workspace. Keep same-named files distinct.
     const name=posix.basename(file)
     const label=file.length<=35 ? file : name.slice(0,21).toWellFormed()+'…#'+createHash('sha256').update(file).digest('hex').slice(0,12)
     const ref=space ? {file} : {}
-    if (call.name==='writing_editor' && ['create','replace','undo','redo'].includes(args.action) && r.saved===true && r.visible===true)
-      return {...ref,title:'写作 · '+label,progress:'写作工具已保存并展示 '+label}
-    if (call.name==='reading_document' && args.action==='open' && r.visible===true && Number.isInteger(r.page) && r.page>0)
-      return {...ref,title:'阅读 · '+label,progress:'阅读工具已展示 '+label+' 第 '+r.page+' 页'}
+    if (writing) return {...ref,title:'写作 · '+label,progress:'写作工具已保存并展示 '+label}
+    return {...ref,title:'阅读 · '+label,progress:'阅读工具已展示 '+label+' 第 '+r.page+' 页'}
   } catch { return }
 }
 export function recordFact(db,{profile,space,source,time,title,progress,file},active) {

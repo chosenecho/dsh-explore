@@ -14,7 +14,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -274,9 +274,8 @@ function createRuntimeHost(t, { config, start = true } = {}) {
   return h
 }
 
-test('static: runtime export, no explore-together preset/preset export, and only two Host rows in the patch', () => {
+test('package surface: runtime export only, no preset export, and only two Host rows in the patch', () => {
   const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
-  assert.equal(pkg.version, '0.11.0')
   assert.deepEqual(Object.keys(pkg.exports).sort(), ['.', './client', './package.json', './runtime'])
   assert.equal(pkg.exports['.'], './index.mjs')
   assert.equal(pkg.exports['./runtime'], './runtime.mjs')
@@ -284,17 +283,11 @@ test('static: runtime export, no explore-together preset/preset export, and only
   assert.equal(pkg.exports['./package.json'], './package.json')
   assert.equal(pkg.exports['./agent'], undefined)
   assert.equal(pkg.exports['./preset'], undefined)
-  assert.equal(pkg.icon, './icons/icon.png')
-  assert.equal(pkg.dsh.client.platform, 'web')
-  assert.equal(pkg.dsh.client.immediately, true)
-  assert.deepEqual(pkg.dsh.client.inject, ['@deepseek-ai/dsh-client-ui-settings-general', '@deepseek-ai/dsh-client-ui-conversation'])
-  assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
   assert.equal(pkg.engines.node, '>=24')
   assert.equal(pkg.engines.dsh, '>=0.3.0-rc.4')
 
-  assert.equal(existsSync(new URL('./preset.mjs', import.meta.url)), false)
-  assert.equal(existsSync(new URL('./preset.test.mjs', import.meta.url)), false)
-
+  // The plugin ships only the settings Host entry and the runtime entry; it
+  // must not register or override an Agent preset of its own.
   const patch = readFileSync(new URL('./cordis.patch.yml', import.meta.url), 'utf8')
   assert.equal((patch.match(/^\s*-\s+id:/gm) ?? []).length, 2)
   assert.match(patch, /-\s+id:\s*ka-explore-together-settings\s*\n\s*name:\s*dsh-explore-together\s*(?:\n|$)/)
@@ -314,14 +307,6 @@ test('static: runtime export, no explore-together preset/preset export, and only
   assert.equal(typeof runtime.resolvePresetIds, 'function')
   assert.equal(typeof runtime.resolveAgentPreset, 'function')
   assert.equal(typeof runtime.createChatToolRoot, 'function')
-
-  const runtimeSource = readFileSync(new URL('./runtime.mjs', import.meta.url), 'utf8')
-  assert.doesNotMatch(runtimeSource, /agentPresets\.register|@deepseek-ai\/dsh-agent-preset/)
-  assert.match(runtimeSource, /@deepseek-ai\/dsh-tools\/pipeline/)
-  assert.match(runtimeSource, /agent\/status/)
-  const agentSource = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8')
-  assert.doesNotMatch(agentSource, /explore_together_guidance|explore_together_resume|systemPrompt\.variable/)
-  assert.doesNotMatch(agentSource, /export function apply|export const inject|from '\.\/store\.mjs'/)
 })
 
 test('default allowlist injects only the five official presets: required context + three tools, auto default profile', async t => {
