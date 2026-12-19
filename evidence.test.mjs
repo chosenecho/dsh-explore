@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 test('long tool paths survive search and resume without merging same-named files', t => {
-  const home=realpathSync(mkdtempSync(join(tmpdir(),'explore-long-')))
+  const home=realpathSync(mkdtempSync(join(tmpdir(),'explore-together-long-')))
   process.env.DSH_HOME=home
   const db=connect({on(_,close){t.after(()=>{close();rmSync(home,{recursive:true})})}})
   const opts={profile:createProfile(db,'long').id,space:home}
@@ -56,7 +56,7 @@ test('tool outcomes count only successful and visible results', () => {
 })
 
 test('verified tool facts stay profile-scoped and are inspectable across workspaces', t => {
-  const home=mkdtempSync(join(tmpdir(),'explore-evidence-'))
+  const home=mkdtempSync(join(tmpdir(),'explore-together-evidence-'))
   process.env.DSH_HOME=home
   const db=connect({on(_,close){t.after(()=>{close();rmSync(home,{recursive:true})})}})
   const p=createProfile(db,'A'), other=createProfile(db,'B')

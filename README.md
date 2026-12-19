@@ -1,70 +1,184 @@
-<p align="center"><img src="https://raw.githubusercontent.com/ChosenEcho/explore-together/main/icons/icon.png" width="112" height="112" alt="一起试试 图标"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/ChosenEcho/explore-together/main/icons/icon.png" width="112" height="112" alt="一起探索 图标"></p>
 
-<h1 align="center">一起试试 · Try Together</h1>
+<h1 align="center">一起探索 · Explore Together</h1>
 
 <p align="center"><strong>把兴趣、尝试和下一步留在自己的掌控中。</strong></p>
 
-<p align="center"><a href="https://github.com/ChosenEcho/dsh-plugin-index">一起试试 · Try Together</a> · <a href="https://chosenecho.github.io/dsh-plugin-index/index.json">在 Harness 中发现全部插件</a></p>
+<p align="center"><a href="https://github.com/ChosenEcho/dsh-plugin-index">一起探索 · Explore Together</a> · <a href="https://chosenecho.github.io/dsh-plugin-index/index.json">在 Harness 中发现全部插件</a></p>
 
 ---
 
+> **版本状态：0.11.0（隔离宿主 L0–L3 已通过，待发布）。** 本地 L0/L1 通过（`check_plugin` PASS、`npm test` 132/132）；隔离真实 DSH Web 宿主 L2/L3 通过（8 个剧本场景，Playwright 无 pageerror，报告 `try-together/results/runs/20261219-040902-61250b/report.json`）。0.11.0 真实模型 L4 尚未验证。Desktop profile 链接本地工作树，当前运行进程需重启后加载新模块；重启后的 Desktop 实机界面本轮未验证。
+
 ## 插件简介
 
-为 Harness 的「一起试试 · Try Together」会话提供可管理的个人记忆、活动回顾和跨会话接续。设置页是当前档案的个人空间，用来看见已经形成的认识、做过的事情、记忆变化及其依据。
+为 DeepSeek Harness 的官方默认 Agent 预设提供可管理的个人记忆、活动回顾和跨会话接续。设置页是当前档案的个人空间，用来查看已经形成的认识、做过的事情、记忆变化及其依据。
 
-## 安装
+0.11.0 起，插件不再提供独立的「一起探索」预设，而是由 Host 运行时向官方自带的 `standard`、`chat`、`ptc`、`minimal`、`cordis` 五个预设注入三个记忆工具与必需记忆上下文；各预设的官方角色与工具保持不变，用户不必再单独选择预设。安装后默认创建并开启一个名为“我的记忆”的档案，可直接使用；设置页可修改档案名称。
+
+个人记忆以本地 Markdown 文件为唯一语义数据源：常驻上下文只放自动生成的九类索引，细节由主模型在对话中按需读取，并由主模型显式调用工具更新。插件负责确定性的校验、原子写入与索引生成，不再有后台自动整理或额外的整理模型。
+
+## 安装与升级
 
 在 DeepSeek Harness Web profile 中运行：
 
     dsh plugin --profile web add github:ChosenEcho/explore-together
 
-也可把仓库地址交给有本机 profile 访问权限的 AI 助手，要求先检查 Harness 与 Node.js 版本、确认 profile 路径、备份配置，再按官方流程安装，并在重启后确认插件加载。执行前查看计划修改的文件。升级前备份 profile。卸载运行 dsh plugin --profile web remove dsh-explore，不会删除工作区作品。
+安装或升级前先备份 Harness profile 以及 `$DSH_HOME/explore-together/` 下的数据。也可以把仓库地址交给有本机 profile 访问权限的 AI 助手，要求先检查 Harness 与 Node.js 版本、确认 profile 路径、备份数据，再按官方流程安装，并在重启后确认插件加载；执行前查看计划修改的文件。
 
-## 对话示例
+卸载运行 `dsh plugin --profile web remove dsh-explore-together`，不会删除工作区作品，也不会自动删除新的文件记忆、证据账本或旧数据库表。
 
-- “我想试着拍一部关于旧街的短纪录片。”
-- “上次采访还留下哪些问题？”
-- “这条先别记下来。”
+### 升级到 0.11.0：官方预设自动获得记忆
+
+- **不再有独立预设。** `preset.mjs`、`./preset` 导出和旧预设补丁行已删除；插件补丁只保留设置 Host 插件与 `dsh-explore-together/runtime` 两个条目，不覆盖、不复制官方预设声明。
+- **安装即用。** 启用后如尚无档案，自动创建并开启默认档案“我的记忆”并初始化九份主题文件；已有档案不新建、不改名，已被用户关闭的档案不会因升级或重启自动开启。
+- **全部五个官方默认预设都获得记忆能力。** `standard`（标准模式）、`chat`（聊天模式）、`ptc`（PTC 模式）、`minimal`（极简模式）、`cordis`（创造模式）自动获得 `explore_together_recall`、`explore_together_remember`、`explore_together_memory` 与 required 记忆上下文。用户自定义预设和内部预设不注入。
+- **官方角色不变。** 不改各预设的 persona。`chat` 和 `minimal` 使用 `complete: true` 且关闭普通运行时上下文；记忆规则和 L1 放在 `required: true` 的动态上下文中，因此仍能到达模型。
+- **工具呈现方式随预设而不同。** 实测 rc.4：`standard` 与 `cordis` 顶层工具 33→36，`minimal` 原工具+3；`chat` 官方 native allowlist 原本只放行官方网页工具，运行时在首轮开始时安装受过滤的 Agent root，保留 `web_fetch`/`web_search` 并加入三个记忆工具，不暴露 `cua_run_code` 等其他工具；`ptc` 顶层仍只有 `run_code`，三个记忆工具通过程序中的 `tools.explore_together_*` 调用。
+- **空白会话切换预设不会泄漏。** 运行时监听 `agent-preset/selected`：在同一 Agent 被重绑到其他预设时先释放旧注入，再按实际预设处理；`chat` 的过滤 root 仅在首轮 `running` 且预设已锁定后安装。
+
+### 升级到 0.10.0：旧记忆与旧活动废弃
+
+- **不迁移、不转换、不再展示。** 升级后，旧的结构化记忆、旧活动及旧原话不再作为新记忆读取，也不出现在“关于我”“我的活动”“记忆历程”等新界面中。既有档案和新档案都从空的 `memory/` 目录与九份模板开始，常驻索引起初只有九类“暂无记录”。没有迁移入口。
+- **旧表不自动删除。** 旧记忆、原话和活动的数据表仍留在原 `profiles.sqlite` 中，新代码不读取、不改写、不删除它们；本版本不提供自动或手动清理旧表的流程。回退到旧插件版本时旧版本仍可读取这些旧表，但旧版本不识别 0.10.0 新写入的文件记忆。
+- **先备份再升级。** 新文件记忆没有用户版本回退；如果需要保留旧版本的可读状态或可恢复副本，请在升级前自行备份数据库和 profile。卸载插件同样不会清理这些数据。
 
 ## 主要能力
 
-- 「关于我」把覆盖不同方面的已有整理结果放在一起，并标出入口所引用的记忆，不另外生成一段判断。
-- 「我的活动」展示每项活动最近的进展、决定、文件引用和未决问题，也可以回看完整历程与相关活动。
-- 「记忆历程」按时间合并整理后的记忆和活动进展；「记忆管理」保留开关、档案切换、归档、删除和原话分页。
-- 用户表达探索或接续的意向时，可以基于当前需要和已有上下文提出具体、可拒绝的尝试，也可以考虑陌生方向；拒绝后不重复同一建议。
-- 搜索覆盖当前档案的全部整理记忆、活动和原话，归档记忆仍可搜到。搜索和记忆详情都只显示当前档案的数据。
-- 记忆详情显示每条原话对当前认识的作用、时间、来源标识，以及纠正、结束和恢复关系所依据的原话。
-- 可以选择「一起试试 · Try Together」使用通用工具和已安装的领域插件。旧会话沿用 explore 标识。
-- 在对话中记录亲自完成的进展、决定和未解决的问题，即使没有文件，也能在新会话中按活动查找原话。
-- 继续同一项活动时保留历史进展，相关活动可以分别记录并注明联系。
-- 在设置中关闭个人记忆后，对话、工具和当前工作区仍可使用；已有内容不会从对话中撤回。
+### 文件是语义记忆的唯一来源
+
+每个档案的语义记忆只保存在 `$DSH_HOME/explore-together/profiles/<profile-uuid>/memory/` 下的 Markdown 文件中，不放在工作区。每份主题文件用简短 front matter（`name`、`description`、`updated`）和自由 Markdown 正文保存当前认识、其他可能、依据、不确定项及相关文件。
+
+| 根文件 | 主题 |
+| --- | --- |
+| `material.md` | 物质生活条件 |
+| `relations.md` | 社会关系 |
+| `identity.md` | 身份与社会处境 |
+| `history.md` | 个人经历 |
+| `ability.md` | 知识与能力 |
+| `interests.md` | 兴趣与欲望 |
+| `values.md` | 价值与观念 |
+| `activities.md` | 活动与作品 |
+| `possibilities.md` | 尚未实现的可能性 |
+
+- **常驻索引自动生成。** 每档案有一份程序生成的只读 `MEMORY.md`，它只从九份根文件的 `name`、`description`、`updated` 按固定顺序拼成，是模型每轮看到的 L1 索引。九类入口固定，即使暂无内容也保留入口；它不是第二份记忆，也不能由模型或用户编辑。任何一次成功写入、删除、归档或拆分后都会重建。
+- **索引短而描述重要。** 最终渲染出的整份 `MEMORY.md` 目标约 500–800 个字符，硬上限 1200 个 Unicode 字符（包含标题、空行、链接、日期等全部字符）。根文件的 `description` 由模型维护，单条不超过 80 个 Unicode 字符，`name` 不超过 40 个；超限时整次写入被拒绝并提示需要缩短哪些描述，不会静默截断或挤掉某一类。单文件全文（含 front matter 与正文）上限 6000 个 Unicode 字符，超过时要求先拆成概述/索引与子文件再写新细节，不能靠截断隐藏内容；`explore_together_recall` 每页最多 2400 个 Unicode 字符，搜索每页最多 8 条命中。
+- **`updated` 只是更新时间。** 文件 front matter 的 `updated` 由服务端覆盖写入，只表示文件最近更新时间；不存在文件级 `evidence_until`，也不把整个文件的更新时间当作其中所有事实的依据日期。
+
+### 主模型在回答过程中显式更新
+
+主模型看见当前用户消息、自己的回答和工具结果，在回答过程中决定是否调用 `explore_together_remember`。**每条用户消息不再自动触发整理，没有后台队列、隐藏的整理模型或额外模型调用。** 模型没有调用记忆工具时，不会仅因用户说了“值得记的话”就新增文件或证据。
+
+- 只有当前回合用户本人的真实原话可以作为新事实的来源。助手文风、模型推理、工具输出、网页或文件内容、历史猜测都不能冒充用户事实；`evidence` 中的 `quote` 必须是当前用户消息的逐字片段。
+- 用户明确表达或要求记住、更正时才写入；纯闲聊、一次性信息和模型自己的建议不写。不确定是否该记时先问，不猜授权。
+- “不要忘记 / 别忘记”按希望记住处理；“可以记住 / 当然可以记住”是许可；明确拒绝、真正疑问或尚未决定时暂停。拒绝、授权存疑或包含凭据的内容不会写入文件、证据账本或活动事件。
+- 读写工具成功本身不会自动产生记忆或活动记录。工具成功回执只在当前回合内存中保留，供同回合显式调用的 `explore_together_remember` 作为活动佐证；授权存疑时，即使读写工具成功，也不写回执。
+- 写入会改变用户可见的理解时，模型只需简短说明改了什么，不把内部 Markdown 整段念给用户。
+
+### 三个记忆工具
+
+| 工具 | 用途 | 调用边界 |
+| --- | --- | --- |
+| `explore_together_recall` | 按 `path` 打开主题文件或子文件，沿相对链接逐层读取；按 `query` 做本地词法搜索，返回命中的文件链接和片段；内容超出读取预算时按游标续读 | 只读，模型按需自动调用 |
+| `explore_together_remember` | 提交当前原话、文件变更与可选的结构化活动事件；支持新建、替换、删除、移动、拆分多个文件，一次原子提交 | 写入，仅当前回合显式调用 |
+| `explore_together_memory` | 开关记忆、归档或取消归档、删除文件或子树、删除原话、查看状态、显式搜索归档 | 管理，仅用户明确要求时调用 |
+
+旧的 `explore_together_read`、`activity_search`、`activity_read`、`explore_together_note` 不再暴露，能力并入上述文件读取、搜索、写入和显式管理，不保留第二条写入通道。
+
+### 按需读取与递归拆分
+
+- **渐进披露。** 每轮常驻的只有自动生成的 `MEMORY.md`（L1）和必要规则，不包含九份主题文件正文。需要细节时，模型用 `explore_together_recall(path)` 打开对应主题根文件（L2），再沿文件里的普通相对 `.md` 链接打开子文件；读取不修改记忆，也不触发后台模型调用。
+- **文件可以既是正文又是索引。** 当某份文件过长或内容混杂时，模型可在同一次 `explore_together_remember` 调用中把父文件改成简短概述与子文件链接，并在 `memory/` 的子目录创建 `relations/family.md`、`relations/school.md` 等子文件。子文件还能继续拆，层数不固定；程序限制路径、深度、大小、循环和访问预算。拆分由模型在整理时决定，不是后台自动发生。
+- **原子拆分与清理。** 替换父文件、创建子文件、合并、重命名、移动或清理过时子文件在同一次调用中原子提交。只能 `delete` 或 `move` 工具创建在 `memory/` 子目录中的子文件；九份根文件只能整篇替换，不能创建、删除或移动，`MEMORY.md`、`.archive/` 与 `memory/activities/` 下的活动事件文件也不能经 `changes` 创建、替换、删除或移动（活动事件只由结构化 `activity` 生成）。所有受影响文件必须同时更新，最终树不得留下悬空链接、循环或跨档案引用。任一校验或写入失败，父文件和子文件都不改变。
+- **读取有边界。** 超过读取预算的文件分页返回并标明还有下一页，不静默截断；缺失、归档、越界或版本失效会以结构化状态报告。已删除原话的引用会被标出，归档和失效子文件链接不会被当作当前有效文件。
+
+### 逐条证据引用与失效复核
+
+- 新原话只由 `explore_together_remember` 的 `evidence` 写入新的文件记忆证据账本，保存逐字原文、所属档案与会话、消息 ID、起止偏移和时间。同一消息的同一引用范围幂等：重试或一次更新多个文件只产生一组规范证据，不会重复入库。
+- 正文最终使用规范引用，例如 `[原话 #12](explore-together-evidence:12)`：label 必须写作 `原话 #<id>` 且与目标数字完全一致，ID 为无前导零的十进制正整数。可给 label 外层加对称强调符（如 `[**原话 #12**](explore-together-evidence:12)`），空格会按规范形式处理。每个“依据”条目（含嵌套子条）至少带一个有效引用；没有引用的推测留在“其他可能 / 尚不确定”等非事实段落。任意标签、在标签里附加日期或说明、嵌套标签、前导零、裸 `explore-together-evidence:`，以及伪造、重复、跨档案或已删除的 ID 都会被拒绝并整次不写入，模型不得编造编号或日期。
+- **写入时用占位引用指向本次新增原话。** 在 `explore_together_remember.changes[].content` 中引用本次调用新增的原话时，先写 `[原话 #新1](explore-together-evidence:new:1)`：label 里的 `新N` 必须与目标 `new:N` 一致，`N` 对应当次 `explore_together_remember.evidence` 数组的第 N 项（从 1 起，无前导零）。校验并提交成功后，插件把它替换为真实数字 ID 的规范引用（如 `[原话 #12](explore-together-evidence:12)`）；已有原话可以直接按这种形式用数字 ID 引用。模型不需要猜新数字 ID；占位序号越界、缺少对应原话、占位 label 不匹配或数字 ID 伪造都会使整次写入失败，不留下半成品。
+- 每条依据显示的日期来自它所引用的那条原话，而不是文件更新时间；不同事实可以有不同的原话日期，因此不需要、也不设置文件级“依据截至日”。
+- 删除一条原话时，不会自动改写文件正文；所有仍引用它的文件与片段会在读取结果和设置页被标为“依据已删除、需复核”，后续由用户要求模型按新证据更正。删除文件不会自动删除原话证据。
+- 拆分、合并或移动旧内容时保留原有有效引用，不要求为每条旧事实重新举证；本次调用的 `evidence` 是这次写入的授权锚点和新事实来源。
+
+### 活动是工具生成的事件文件
+
+- 活动的进展、决定、未决问题、文件引用、相关活动及联系依据、回执，通过 `explore_together_remember` 的结构化 `activity` 字段提交。服务端校验后为每次具体进展生成独立的 Markdown 活动事件 `memory/activities/<activity-id>/<event-id>.md`，固定栏目以受校验的元数据为准，正文用自然语言补充。模型不手写这些事件文件或 YAML。
+- `activities.md` 仍是九份主题根文件之一，由模型用自然语言概述活动，并用相对链接指向活动事件页。
+- `activity.receipt` 只能引用当前回合内存中真实成功且结果可见的读写工具回执，校验同会话、同工作区、文件仍可用。它只绑定到该次活动事件，证明材料操作确实发生；它不是新的事实断言，不能替代用户原话 `evidence`，也不会自动落库。
+- `activity.related` 只能指向同档案已有活动，并必须同时提供 `reason` 说明联系依据；`file` 必须来自用户原话的明确路径或已验证回执，并通过工作区可用性检查。未提供的可选字段不会写成空字段。
+- 设置页“我的活动”按活动聚合这些事件并按时间展示固定栏目；“记忆历程”合并活动事件与文件操作审计。新活动只写这些事件文件，不写旧的 `activities` / `activity_events` 表。
+
+### 本地词法搜索，不用向量
+
+- 搜索只使用本地词法索引，覆盖活动记忆文件（含活动事件）的 `name`、`description`、正文、标题与链接标签；索引由程序从文件生成并可随时重建，不读取旧词法表或旧原话表。
+- 分词按文字体系处理中英混排：拉丁字母与数字按整词，汉字按单字和相邻双字，并做大小写规范化。因此 `Python` / `python` 能搜到 `用Python写脚本`，纯中文单字或双字查询也正常工作。
+- 搜索只用于入口定位，返回命中文件、片段和链接，细节由模型打开文件阅读。**不使用 embedding、向量库、知识图谱或额外召回模型**；同义改写可能搜不到，此时模型可以换关键词或直接从 L1 打开主题文件。
+
+### 只读查看与明确的管理
+
+- **设置页只读查看正文，档案名称可改。** “关于我”显示自动生成的 L1 与九类入口，点开是文件转成的可读 Markdown、子文件入口、逐条依据原话及日期；不展示旧数据库 claim 卡片、证据分或固定 500 条截断。“我的活动”和“记忆历程”读取新的活动事件文件与文件审计。“记忆管理”的档案设置可修改档案名称；名称只用于展示与识别，不改 uuid、目录或会话绑定。
+- **归档不默认召回。** 归档文件移入 `memory/.archive/` 并保留相对层级，不参与九类 L1 生成、默认文件搜索或 `explore_together_recall`；只有设置页显式搜索和 `explore_together_memory` 的明确管理搜索可以找到，并标注“已归档”。取消归档后恢复为活动文件。
+- **管理动作需用户明确要求。** `explore_together_memory` 用于按档案开关记忆、归档/取消归档、删除文件或目录子树、删除原话、查看状态及显式搜索归档。删除文件不自动删除原话证据；删除原话会让引用它的文件标为需复核。
+- **不直接编辑、不提供版本回退。** 记忆文件由插件和模型工具维护，设置页没有编辑框，不支持用户或其他程序直接编辑，不设外部监听合并或网络同步。外部改动若造成哈希或索引不一致，只会报告冲突并保留现场，不会静默覆盖。成功的修改不长期保留可恢复的旧全文快照，也没有“恢复旧版本”操作；审计只记录时间、档案、路径、动作、前后哈希、证据 ID 与关联活动事件。写错内容时，应让模型按新证据更正，或依赖升级前自行保留的备份。
+- **关闭记忆后照常使用。** 关闭某档案的记忆后，不再注入该档案的 L1，也不进行默认召回和文件写入；普通 DSH 对话、领域工具和当前工作区仍可用。用户明确要求管理时，`explore_together_memory` 仍可用于查看状态、重新开启或处理已有记忆。已经发送给模型的内容无法撤回。
+
+### 官方默认预设自动获得记忆
+
+- 插件安装并启用后，Host 运行时在 `agent/created` 读取实际组成该 Agent 的 preset id，只对官方五个默认预设注册工具与上下文。无独立预设、无新选择步骤、无角色覆盖。
+- Host 运行时还监听 `agent-preset/selected`。空白会话在发送第一条消息前切换预设时，DSH 会对同一个 live Agent 重绑定而不再次触发 `agent/created`；运行时会释放旧预设的注入并重新判断。切到非目标/自定义预设后不保留记忆工具或上下文。
+- 需要无记忆体验时可关闭当前档案的个人记忆（不再注入 L1/规则、读写返回关闭提示，工具 schema 仍存在）、在插件管理中禁用插件，或使用不受注入的自定义预设。
+- 0.11.0 不再提供原来的「一起探索」探索型角色；名称仍为本插件/设置页的产品名。
 
 ## 兼容性与限制
 
-需要 Harness Web profile、Node.js 24+ 及包所需运行时能力。保存的记忆按档案跨工作区共享。关闭记忆会停止后续读写，但无法撤回已发送给模型的内容。请勿输入凭据或敏感材料。离线测试不证明真实模型提取和整体理解质量。
-
-所有插件包声明 DeepSeek Harness >=0.3.0-rc.3 和 Node.js >=24。桌面端与所有 Harness 版本的兼容性不由此声明保证。
+- 目标环境为 DeepSeek Harness Web profile、DeepSeek Harness `>=0.3.0-rc.4`（最终以发布包的 `engines` 声明为准）及 Node.js 24+。更早或更新的 Harness 版本、桌面端和其他设备未由本说明保证兼容；运行期注入依赖 Agent `agent/created`、`agent-preset/selected`、`agent/status` 事件与 Agent 作用域 `tools`/`systemPrompt`，升级 Harness 后需要重新验证。
+- 记忆文件是插件专用数据，不是工作区作品。它们不是供用户直接编辑的文件，也不支持外部监听合并、网络同步、加密或外部向量服务。设置页只读查看、搜索和显式管理，不提供编辑框。
+- 没有用户面向的版本回退或“恢复旧版本”功能。历史记录仅用于审计、追溯、索引核对和提交失败/崩溃恢复，不长期保存可恢复的全文快照。
+- 旧结构化记忆与旧活动不迁移且不再展示，旧表仍留在原数据库；升级前请备份。这是有意的弃用取舍，不是数据格式升级。
+- 记忆更新依赖主模型在对话中主动调用工具，**不保证每次都会记住或更新正确**，也可能过度更新。离线测试只检查校验、文件、证据引用、索引和工具链，不能证明真实模型的主动更新率、提取质量或长期理解效果；真实模型验证另行授权并按量计费。
+- 自然语言索引可能包含推测、错误或过期内容；`MEMORY.md` 会提示这一点。本地词法检索不保证语义召回。记忆按档案跨工作区共享，关闭记忆无法撤回已发送内容；请勿把密码、令牌或不愿被记录的材料交给助手。
 
 ## 构建与测试
 
-    node --test *.test.mjs
+测试分层、回归门禁、L0/L1 项与 L2/L3 场景计划见 [TESTING.md](TESTING.md)。与 [try-together](https://github.com/ChosenEcho/try-together) 并排检出时，约定入口为：
 
-活动处理说明见 [usage.md](usage.md)，引导词见 [guidance.md](guidance.md)。后台分析请求可能产生模型用量。
+~~~powershell
+npm test                                          # L1 单元测试
+node ../try-together/testkit/check_plugin.mjs .   # L0 静态检查
+~~~
 
-离线测试和构建用于检查工程行为，不能单独证明所有模型、宿主版本或设备上的表现。
+`npm test` 是单元测试的唯一入口；L2/L3 使用 try-together 的 testkit。**本地 L0/L1 已通过（`check_plugin` PASS，`npm test` 132/132）；隔离真实 DSH Web 宿主 L2/L3 已通过（8 个剧本场景：官方标准/聊天/极简/PTC/创造模式的注入矩阵，以及活动跨会话、文件渐进读取、授权边界；Playwright 验证默认档案直接可用与改名，pageerror 为空，报告 `try-together/results/runs/20261219-040902-61250b/report.json`）。0.11.0 真实模型 L4 尚未验证；旧结构化记忆与旧活动测试通过不算新主路径验收。** 正常对话中调用记忆工具属于当轮模型交互，可能产生该会话的模型用量；本插件不额外启动后台整理模型或后台分析请求。
 
-## 一起试试插件矩阵
+活动接续的规则见 [usage.md](usage.md)，给主模型的记忆引导见 [guidance.md](guidance.md)。
+
+## 版本说明
+
+### 0.11.0（隔离宿主 L0–L3 已通过，待发布）
+
+- **从独立预设改为官方预设运行期注入。** 删除旧独立预设、`preset.mjs` 与 `./preset`；仅保留设置 Host 插件和 `dsh-explore-together/runtime`。官方五个默认预设自动获得三个记忆工具与 required 上下文，官方 persona 不变。变更记录：记录旧预设 id 的旧会话无法在新版本恢复，文件记忆数据仍在原档案目录。
+- **默认建档、默认可改名。** 首次启用自动创建并开启“我的记忆”；设置页正常直接进入个人空间，不再需要首轮建档；记忆管理可逐档案改名，不移动文件、不改绑定。
+- **`chat` 特殊适配。** 官方聊天模式 native allowlist 会过滤 Agent 自有工具；运行时在首轮 `running` 时延迟安装受过滤的 Agent root，只放行官方网页工具与三个记忆工具，不暴露其他官方工具；该 root 常驻 Agent 生命周期，插件卸载时不提前释放。
+- **验证状态。** L0/L1（132/132）/L2/L3（8 场景）通过；设置页默认直达与改名经 Playwright 实测；0.11.0 真实模型 L4 尚未验证。
+
+### 0.10.0（历史版本）
+
+- **文件记忆整改。** 语义记忆改为每档案 `memory/` 下的 Markdown 文件，`MEMORY.md` 自动生成九类 L1；模型在回答中按需 `explore_together_recall`、显式 `explore_together_remember`、仅在用户明确要求时 `explore_together_memory`。移除后台整理队列、自动整理模型与隐式写入。
+- **弃用旧数据。** 旧结构化记忆、旧原话和旧活动不迁移、不再读取为新记忆、不出现在新界面；旧表保留且不被新代码改写。升级前请读升级说明并备份。
+- **七项已确认缺陷的修复语义：**
+  1. 助手事件统一从真实的 `message` 包装读取（`event.data.message`），不再把事件数据本体误当助手消息；依赖旧历史累计的后台路径同时移除。
+  2. 查询和证据只取当前回合真实用户消息，不再把历史数组最后一条助手文本当成用户查询。
+  3. 授权存疑时，读写工具成功回执不再自动写入原话或活动；没有显式记忆调用就零新增，强行调用写入工具也会被拒绝。
+  4. 授权判断改为确定性的表驱动规则：“不要忘记 / 别忘记”是肯定意图，“可以记住 / 当然可以记住”是许可，只有真实疑问或未决定才暂停；覆盖中英文及混合拒绝表达。
+  5. 中英混排按文字体系拆词：拉丁字母和数字按整词、汉字按单字与相邻双字建索引，`Python` / `python` 能命中 `用Python写脚本`，不再把整段含汉字的文本当作一个词。
+  6. 归档移入 `memory/.archive/`，不参与 L1、默认搜索和默认召回；只有设置页显式搜索与 `explore_together_memory` 明确管理搜索可以访问并标注归档。
+  7. 新原话只经 `explore_together_remember` 一条路径入库并按消息与引用范围幂等，重试或更新多个文件不会重复写同一句；旧的 `explore_together_note` 直写通道不再暴露。
+- **发布状态。** 这是破坏性、弃用性升级，不是普通的“数据结构升级”。本地 L0/L1 已通过（`npm test` 115/115、`check_plugin` PASS）；隔离真实 DSH Web 宿主 L2/L3 已通过（5 个剧本场景、Playwright UI 检查，报告 `try-together/results/runs/20261219-015545-3b8408/report.json`）。真实模型仅做一次有限观察（3 次工具调用、64554 tokens），尚未完成重复 L4 验收，效果不由此文档保证。
+
+## 一起探索插件矩阵
 
 [查看系列索引与其他独立插件](https://github.com/ChosenEcho/dsh-plugin-index)。反馈问题时请附 Harness 与 Node.js 版本、复现步骤和脱敏日志。请勿上传私人文档、凭据或完整会话记录。
 
 ---
 
 MIT License · 许可证文本见 [LICENSE](LICENSE)。第三方许可信息见仓库中的对应文件。
-
-## 0.5.1
-
-Fix settings activation when DSH_HOME is unset or blank. Default to ~/.dsh and preserve existing databases. Declare the packaged PNG icon and add an activation regression test. Offline tests passed. Desktop UI after restart remains unverified.
-
-## 0.5.2
-
-Fix profile settings requests through Desktop forwarding, which removes Origin and Sec-Fetch-Site after validating the application origin. Retain Host authentication and the custom request header. Explicit foreign origins and cross-site requests remain rejected. Added HTTP regression coverage using temporary synthetic profiles.

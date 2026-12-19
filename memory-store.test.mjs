@@ -169,7 +169,7 @@ test('deletion clears all derived attributes and cannot silently hide an invalid
 test('ordinary scoring uses the stored score and rejects inherited object judgments',()=>setup((db,p)=>{
  assert.throws(()=>scoreEvidence(['toString']),/Unknown evidence/)
  const a=source(db,p,1),id=put(db,a).ids[0]
- db.function('explore_memory_score',()=>{throw new Error('unexpected historical replay')})
+ db.function('explore_together_memory_score',()=>{throw new Error('unexpected historical replay')})
  put(db,source(db,p,2),{id,judgment:'strong_support'})
  assert.equal(readMemory(db,{profile:p,id}).score,3)
 }))

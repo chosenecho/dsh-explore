@@ -1,8 +1,6 @@
-window.__ModuleLoader__.load({ id:'dsh-explore', factory(require) {
+window.__ModuleLoader__.load({ id:'dsh-explore-together', factory(require) {
  const {createElement:h,useEffect,useState}=require('react')
- const muted={fontSize:13,color:'var(--dsw-alias-label-secondary)',lineHeight:1.6}
- const TOPICS=['物质条件','社会关系','身份','经历','能力','兴趣','观念','活动','可能性']
- const TOPIC_ICONS={'物质条件':'house','社会关系':'people','身份':'user','经历':'mountain','能力':'feather','兴趣':'heart','观念':'bulb','活动':'book','可能性':'compass'}
+ const TOPIC_ICONS={'物质生活条件':'house','社会关系':'people','身份与社会处境':'user','个人经历':'mountain','知识与能力':'feather','兴趣与欲望':'heart','价值与观念':'bulb','活动与作品':'book','尚未实现的可能性':'compass'}
  const NAV=[['about','关于我','home'],['activities','我的活动','book'],['timeline','记忆历程','clock'],['manage','记忆管理','archive']]
  const PATHS={
   compass:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 8l-3 5-5 3 3-5z',
@@ -20,44 +18,90 @@ window.__ModuleLoader__.load({ id:'dsh-explore', factory(require) {
   mountain:'M2 20 10 5l8 15H2m12-8 3-5 6 13h-5',
   people:'M2 20q0-6 7-6t7 6M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0m4-3a3 3 0 0 1 0 6m1 4q5 0 5 6',
   user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21q0-7 8-7t8 7',
-  house:'M3 10l9-8 9 8v11h-7v-7h-4v7H3Z'
+  house:'M3 10l9-8 9 8v11h-7v-7h-4v7H3Z',
+  file:'M6 2h8l4 4v16H6zM14 2v4h4M9 12h6M9 16h6',
+  folder:'M3 6h6l2 2h10v11H3z',
+  trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
+  eye:'M2 12q10-13 20 0-10 13-20 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
  }
  function Icon({name,size=18}) {
   return h('svg',{width:size,height:size,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.7,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':'true','focusable':'false'},h('path',{d:PATHS[name]||PATHS.compass}))
  }
  const css=`
  .ex-space{box-sizing:border-box;height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:14px/1.65 'Segoe UI','Microsoft YaHei UI',sans-serif}
- .ex-space *{box-sizing:border-box}.ex-space h1,.ex-space h2,.ex-space h3,.ex-space p{margin:0}.ex-space h1{font-size:29px;line-height:1.35;letter-spacing:.4px;font-weight:600}.ex-space h2{font-size:19px;line-height:1.45;font-weight:600}.ex-space h3{font-size:15px;line-height:1.55;font-weight:600}.ex-space small{font-size:12px;color:var(--dsw-alias-label-secondary)}
- .ex-space button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:7px 11px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}.ex-space button:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}.ex-space button:disabled{opacity:.5;cursor:default}.ex-space button:focus-visible,.ex-space input:focus-visible,.ex-space summary:focus-visible{outline:2px solid var(--dsw-alias-label-secondary);outline-offset:2px}
+ .ex-space *{box-sizing:border-box}.ex-space h1,.ex-space h2,.ex-space h3,.ex-space p{margin:0}.ex-space h1{font-size:28px;line-height:1.35;letter-spacing:.3px;font-weight:600}.ex-space h2{font-size:18px;line-height:1.45;font-weight:600}.ex-space h3{font-size:15px;line-height:1.55;font-weight:600}.ex-space small{font-size:12px;color:var(--dsw-alias-label-secondary)}
+ .ex-space button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:6px 10px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}.ex-space button:hover:enabled{background:var(--dsw-alias-interactive-bg-hover)}.ex-space button:disabled{opacity:.5;cursor:default}.ex-space button:focus-visible,.ex-space input:focus-visible,.ex-space summary:focus-visible{outline:2px solid var(--dsw-alias-label-secondary);outline-offset:2px}
  .ex-space input{width:100%;min-height:40px;padding:8px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-base);color:inherit;font:inherit}.ex-space input::placeholder{color:var(--dsw-alias-label-secondary)}
  .ex-rail{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"brand identity" "nav nav";align-items:center;gap:12px 20px;min-width:0;padding:16px 24px 0;background:var(--dsw-alias-bg-layer-1);border-bottom:1px solid var(--dsw-alias-border-l1);overflow:visible}
  .ex-brand{grid-area:brand;display:flex;align-items:center;gap:9px;padding:0 5px;font-size:17px;font-weight:600}.ex-brand-mark{display:grid;place-items:center;color:var(--dsw-alias-button-primary-fill)}
  .ex-identity{grid-area:identity;display:flex;align-items:center;justify-self:end;gap:10px;margin:0}.ex-avatar{display:grid;place-items:center;flex:none;width:37px;height:37px;border-radius:50%;background:var(--dsw-alias-interactive-bg-hover);border:1px solid var(--dsw-alias-border-l1);font-size:16px;font-weight:600}.ex-id-copy{min-width:0}.ex-id-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.ex-presence{display:flex;align-items:center;gap:5px;color:var(--dsw-alias-label-secondary);font-size:12px}.ex-presence::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-button-primary-fill)}.ex-presence.is-off::before{background:var(--dsw-alias-label-secondary)}
- .ex-nav{grid-area:nav;display:flex;flex-direction:row;gap:4px;overflow-x:auto}.ex-nav-item{justify-content:center!important;width:auto;min-height:40px!important;padding:9px 14px!important;gap:10px!important;white-space:nowrap}.ex-nav-item.is-active{background:var(--dsw-alias-interactive-bg-hover);font-weight:600}.ex-rail-note{display:none}
- .ex-main{flex:1;min-height:0;min-width:0;overflow:auto}.ex-page{width:100%;max-width:1080px;margin:0 auto;padding:28px 28px 80px}.ex-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px}.ex-head-copy{min-width:0}.ex-sub{margin-top:5px!important;color:var(--dsw-alias-label-secondary);font-size:13px}.ex-search-button{flex:none;min-height:38px!important;padding:8px 12px!important;border:1px solid var(--dsw-alias-border-l1)!important;color:var(--dsw-alias-label-secondary);font-size:13px}.ex-search-button:hover:enabled{color:var(--dsw-alias-label-primary)}
- .ex-hero{position:relative;isolation:isolate;display:flex;align-items:center;min-height:226px;overflow:hidden;padding:27px 31px;border:1px solid var(--dsw-alias-border-l1);border-radius:16px;background:var(--dsw-alias-bg-layer-1);background:linear-gradient(112deg,color-mix(in srgb,var(--dsw-alias-button-primary-fill) 9%,var(--dsw-alias-bg-layer-1)),var(--dsw-alias-bg-layer-1) 67%)}.ex-hero-copy{position:relative;z-index:1;width:72%;max-width:700px}.ex-eyebrow{display:flex;align-items:center;gap:7px;color:var(--dsw-alias-button-primary-fill);font-size:13px;font-weight:600}.ex-portrait{margin:12px 0 10px!important;font-size:15px;line-height:1.95;letter-spacing:.2px}.ex-hero-note{color:var(--dsw-alias-label-secondary);font-size:12px!important}.ex-link-button{padding:6px 0!important;min-height:32px!important;color:var(--dsw-alias-button-primary-fill);font-size:13px!important}.ex-link-button:hover:enabled{background:transparent!important;text-decoration:underline}.ex-land{position:absolute;right:0;bottom:0;z-index:-1;width:55%;height:100%;color:var(--dsw-alias-button-primary-fill);opacity:.9;pointer-events:none}
- .ex-section{margin-top:31px}.ex-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}.ex-section-title{display:flex;align-items:center;gap:8px}.ex-section-note{color:var(--dsw-alias-label-secondary);font-size:12px}.ex-topic-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.ex-topic{display:flex!important;flex-direction:column;align-items:stretch!important;justify-content:flex-start!important;gap:10px!important;min-width:0;padding:16px!important;border:1px solid var(--dsw-alias-border-l1)!important;border-radius:13px!important;background:var(--dsw-alias-bg-layer-1)!important;text-align:left}.ex-topic:hover:enabled{border-color:var(--dsw-alias-label-secondary)!important}.ex-topic-top{display:flex;align-items:center;gap:9px;min-width:0}.ex-topic-icon{display:grid;place-items:center;flex:none;width:31px;height:31px;border-radius:9px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}.ex-topic-name{flex:1;min-width:0;font-weight:600}.ex-topic-preview{display:-webkit-box;overflow:hidden;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1.75;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.ex-topic-count{color:var(--dsw-alias-label-secondary);font-size:12px}
- .ex-record-list{display:flex;flex-direction:column;border-top:1px solid var(--dsw-alias-border-l1)}.ex-record-line{justify-content:flex-start!important;width:100%;gap:12px!important;padding:14px 6px!important;border-radius:0!important;border-bottom:1px solid var(--dsw-alias-border-l1)!important;align-items:flex-start!important}.ex-record-icon{display:grid;place-items:center;flex:none;width:31px;height:31px;margin-top:1px;border-radius:9px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}.ex-record-copy{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.ex-record-title{font-size:14px;line-height:1.65;font-weight:500;overflow-wrap:anywhere}.ex-record-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;color:var(--dsw-alias-label-secondary);font-size:12px}.ex-chevron{flex:none;margin-top:6px;color:var(--dsw-alias-label-secondary)}
- .ex-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:210px;padding:26px 18px;text-align:center;border:1px dashed var(--dsw-alias-border-l2);border-radius:13px;background:var(--dsw-alias-bg-layer-1)}.ex-empty-icon{display:grid;place-items:center;width:43px;height:43px;margin-bottom:11px;border-radius:12px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}.ex-empty-title{font-weight:600}.ex-empty-copy{max-width:420px;margin-top:5px!important;color:var(--dsw-alias-label-secondary);font-size:13px}
- .ex-activity-list{display:flex;flex-direction:column;gap:12px}.ex-activity-card{padding:20px 22px;border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:var(--dsw-alias-bg-layer-1)}.ex-activity-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.ex-activity-title{overflow-wrap:anywhere}.ex-activity-date{flex:none;color:var(--dsw-alias-label-secondary);font-size:12px;padding-top:4px}.ex-activity-progress{margin-top:11px!important;font-size:15px;line-height:1.8;overflow-wrap:anywhere}.ex-activity-question{display:flex;flex-direction:column;gap:3px;margin-top:14px;padding:11px 13px;border-radius:9px;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1)}.ex-label{color:var(--dsw-alias-label-secondary);font-size:12px}.ex-question-text{font-size:14px;line-height:1.7;overflow-wrap:anywhere}.ex-activity-meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.ex-tag{display:inline-flex;align-items:center;min-height:23px;padding:2px 8px;border-radius:6px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.5}.ex-activity-actions{display:flex;justify-content:flex-end;margin-top:12px}
- .ex-timeline{position:relative;margin-left:4px;padding-left:27px;border-left:1px solid var(--dsw-alias-border-l1)}.ex-timeline-item{position:relative;display:flex;align-items:flex-start;gap:13px;margin-bottom:9px}.ex-timeline-item::before{content:'';position:absolute;left:-32px;top:18px;width:9px;height:9px;border-radius:50%;background:var(--dsw-alias-button-primary-fill);box-shadow:0 0 0 4px var(--dsw-alias-bg-base)}.ex-timeline-date{flex:none;width:78px;padding-top:12px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.5}.ex-timeline-card{flex:1;min-width:0}.ex-timeline-card button{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:flex-start!important;gap:4px!important;width:100%;padding:10px 12px!important;border:1px solid transparent!important;border-radius:10px!important}.ex-timeline-card button:hover:enabled{border-color:var(--dsw-alias-border-l1)!important;background:var(--dsw-alias-bg-layer-1)!important}.ex-timeline-title{font-size:14px;font-weight:500;line-height:1.75;overflow-wrap:anywhere}.ex-timeline-source{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.55}.ex-more-button{display:flex!important;margin:13px auto 0;border:1px solid var(--dsw-alias-border-l1)!important;color:var(--dsw-alias-label-secondary);font-size:13px!important}
- .ex-detail-page{width:100%;max-width:840px;margin:0 auto;padding:24px 28px 80px}.ex-detail-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.ex-back{min-height:34px!important;padding:6px 8px!important;margin-left:-8px;color:var(--dsw-alias-label-secondary);font-size:13px!important}.ex-detail-card{padding:0 1px}.ex-detail-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:9px}.ex-detail-title{font-size:25px!important;line-height:1.55!important;overflow-wrap:anywhere}.ex-lead{margin-top:12px!important;color:var(--dsw-alias-label-secondary);line-height:1.85;font-size:14px}.ex-detail-section{margin-top:29px}.ex-section-label{display:block;margin-bottom:10px;color:var(--dsw-alias-label-secondary);font-size:12px;font-weight:600;letter-spacing:.4px}.ex-quote-list{display:flex;flex-direction:column;gap:10px}.ex-quote{padding:14px 16px;border-left:2px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);border-radius:0 9px 9px 0}.ex-quote p{font-size:14px;line-height:1.85;overflow-wrap:anywhere}.ex-quote-time{display:block;margin-top:6px;color:var(--dsw-alias-label-secondary);font-size:12px}.ex-change-list{display:flex;flex-direction:column;gap:8px}.ex-change{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px}.ex-change-label{color:var(--dsw-alias-label-secondary);font-size:12px}.ex-change .ex-link-button{padding:0!important;min-height:28px!important;justify-content:flex-start}
- .ex-source-details{margin-top:9px;color:var(--dsw-alias-label-secondary);font-size:12px}.ex-source-details summary{width:fit-content;cursor:pointer}.ex-source-details>span{display:block;margin-top:5px;overflow-wrap:anywhere}.ex-source-details .ex-quote-list{margin-top:8px}
- .ex-action-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:27px}.ex-primary-button{background:var(--dsw-alias-button-primary-fill)!important;color:var(--dsw-alias-label-primary-inverted)!important}.ex-primary-button:hover:enabled{background:var(--dsw-alias-button-primary-hover)!important}.ex-secondary-button{border:1px solid var(--dsw-alias-border-l2)!important}.ex-danger-button{color:var(--dsw-alias-state-error-primary)!important}.ex-confirm{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:9px 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;background:var(--dsw-alias-bg-layer-1);font-size:13px}.ex-inline-note{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.7}
+ .ex-nav{grid-area:nav;display:flex;flex-direction:row;gap:4px;overflow-x:auto}.ex-nav-item{justify-content:center!important;width:auto;min-height:40px!important;padding:9px 14px!important;gap:9px!important;white-space:nowrap}.ex-nav-item.is-active{background:var(--dsw-alias-interactive-bg-hover);font-weight:600}
+ .ex-main{flex:1;min-height:0;min-width:0;overflow:auto}.ex-page{width:100%;max-width:1080px;margin:0 auto;padding:28px 28px 80px}.ex-detail-page{width:100%;max-width:880px;margin:0 auto;padding:24px 28px 80px}
+ .ex-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:22px}.ex-head-copy{min-width:0}.ex-sub{margin-top:5px!important;color:var(--dsw-alias-label-secondary);font-size:13px}.ex-search-button{flex:none;min-height:38px!important;padding:8px 12px!important;border:1px solid var(--dsw-alias-border-l1)!important;color:var(--dsw-alias-label-secondary);font-size:13px}.ex-search-button:hover:enabled{color:var(--dsw-alias-label-primary)}
+ .ex-card{padding:18px 20px;border:1px solid var(--dsw-alias-border-l1);border-radius:13px;background:var(--dsw-alias-bg-layer-1)}
+ .ex-index-card{padding:20px 22px;border:1px solid var(--dsw-alias-border-l1);border-radius:15px;background:var(--dsw-alias-bg-layer-1);background:linear-gradient(112deg,color-mix(in srgb,var(--dsw-alias-button-primary-fill) 7%,var(--dsw-alias-bg-layer-1)),var(--dsw-alias-bg-layer-1) 62%)}
+ .ex-index-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}.ex-eyebrow{display:flex;align-items:center;gap:7px;color:var(--dsw-alias-button-primary-fill);font-size:13px;font-weight:600}.ex-index-note{color:var(--dsw-alias-label-secondary);font-size:12px}
+ .ex-index-text,.ex-markdown{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.9 'Segoe UI','Microsoft YaHei UI',sans-serif;color:var(--dsw-alias-label-primary)}
+ .ex-index-text{padding:14px 16px;border-radius:10px;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);max-height:340px;overflow:auto}
+ .ex-markdown{padding:16px 18px;border-radius:11px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+ .ex-section{margin-top:29px}.ex-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}.ex-section-title{display:flex;align-items:center;gap:8px}.ex-section-note{color:var(--dsw-alias-label-secondary);font-size:12px}
+ .ex-topic-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ .ex-topic{display:flex!important;flex-direction:column;align-items:stretch!important;justify-content:flex-start!important;gap:9px!important;min-width:0;padding:15px 16px!important;border:1px solid var(--dsw-alias-border-l1)!important;border-radius:13px!important;background:var(--dsw-alias-bg-layer-1)!important;text-align:left}.ex-topic:hover:enabled{border-color:var(--dsw-alias-label-secondary)!important}
+ .ex-topic-top{display:flex;align-items:center;gap:9px;min-width:0}.ex-topic-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}.ex-topic-name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.ex-topic-preview{color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1.75;overflow-wrap:anywhere;display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical}.ex-topic-meta{display:flex;align-items:center;gap:8px;color:var(--dsw-alias-label-secondary);font-size:12px}
+ .ex-chevron{flex:none;color:var(--dsw-alias-label-secondary)}
+ .ex-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:190px;padding:26px 18px;text-align:center;border:1px dashed var(--dsw-alias-border-l2);border-radius:13px;background:var(--dsw-alias-bg-layer-1)}.ex-empty-icon{display:grid;place-items:center;width:43px;height:43px;margin-bottom:11px;border-radius:12px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}.ex-empty-title{font-weight:600}.ex-empty-copy{max-width:440px;margin-top:5px!important;color:var(--dsw-alias-label-secondary);font-size:13px}
+ .ex-tag{display:inline-flex;align-items:center;gap:4px;min-height:23px;padding:2px 8px;border-radius:6px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.5;white-space:nowrap}
+ .ex-tag.is-warn{color:var(--dsw-alias-state-error-primary)}
+ .ex-link-button{padding:5px 0!important;min-height:30px!important;color:var(--dsw-alias-button-primary-fill);font-size:13px!important}.ex-link-button:hover:enabled{background:transparent!important;text-decoration:underline}
+ .ex-record-list{display:flex;flex-direction:column;border-top:1px solid var(--dsw-alias-border-l1)}.ex-record-line{justify-content:flex-start!important;width:100%;gap:12px!important;padding:13px 6px!important;border-radius:0!important;border-bottom:1px solid var(--dsw-alias-border-l1)!important;align-items:flex-start!important}.ex-record-icon{display:grid;place-items:center;flex:none;width:31px;height:31px;margin-top:1px;border-radius:9px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}.ex-record-copy{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.ex-record-title{font-size:14px;line-height:1.65;font-weight:500;overflow-wrap:anywhere}.ex-record-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;color:var(--dsw-alias-label-secondary);font-size:12px}
+ .ex-activity-list{display:flex;flex-direction:column;gap:12px}.ex-activity-card{padding:19px 21px;border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:var(--dsw-alias-bg-layer-1)}.ex-activity-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.ex-activity-title{overflow-wrap:anywhere}.ex-activity-date{flex:none;color:var(--dsw-alias-label-secondary);font-size:12px;padding-top:4px}
+ .ex-activity-event{padding:15px 0;border-top:1px solid var(--dsw-alias-border-l1)}.ex-activity-event:first-child{border-top:0;padding-top:4px}.ex-event-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:9px}
+ .ex-activity-fields{display:flex;flex-direction:column;gap:8px}.ex-field{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:start}.ex-field-label{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.85;padding-top:1px}.ex-field-value{min-width:0;font-size:14px;line-height:1.8;overflow-wrap:anywhere}.ex-field-value .ex-quote-list{margin-top:2px}
+ .ex-field-value.ex-progress{font-size:15px;font-weight:500}
+ .ex-quote-list{display:flex;flex-direction:column;gap:8px}.ex-quote{padding:11px 14px;border-left:2px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);border-radius:0 9px 9px 0}.ex-quote.is-invalid{border-left-color:var(--dsw-alias-state-error-primary)}.ex-quote-head{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:4px}.ex-quote p{font-size:14px;line-height:1.8;overflow-wrap:anywhere}.ex-quote-date{color:var(--dsw-alias-label-secondary);font-size:12px}.ex-invalid-tag{color:var(--dsw-alias-state-error-primary);font-size:12px;font-weight:600}.ex-activity-card .ex-quote{background:var(--dsw-alias-bg-base)}
+ .ex-alert{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;margin:0 0 14px;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-state-error-primary);font-size:13px;line-height:1.7}
+ .ex-notice{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;margin:0 0 14px;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+ .ex-warning{margin:0 0 14px;padding:10px 12px;border:1px solid var(--dsw-alias-state-error-primary);border-radius:9px;color:var(--dsw-alias-state-error-primary);font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+ .ex-action-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:24px}.ex-primary-button{background:var(--dsw-alias-button-primary-fill)!important;color:var(--dsw-alias-label-primary-inverted)!important}.ex-primary-button:hover:enabled{background:var(--dsw-alias-button-primary-hover)!important}.ex-secondary-button{border:1px solid var(--dsw-alias-border-l2)!important}.ex-danger-button{color:var(--dsw-alias-state-error-primary)!important}.ex-confirm{display:inline-flex;align-items:center;flex-wrap:wrap;gap:7px;padding:7px 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;background:var(--dsw-alias-bg-layer-1);font-size:13px}.ex-inline-note{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+ .ex-detail-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}.ex-back{min-height:34px!important;padding:6px 8px!important;margin-left:-8px;color:var(--dsw-alias-label-secondary);font-size:13px!important}
+ .ex-detail-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:9px}.ex-detail-title{font-size:24px!important;line-height:1.5!important;overflow-wrap:anywhere}.ex-lead{margin-top:11px!important;color:var(--dsw-alias-label-secondary);line-height:1.85;font-size:14px;overflow-wrap:anywhere}
+ .ex-detail-section{margin-top:25px}.ex-section-label{display:block;margin-bottom:10px;color:var(--dsw-alias-label-secondary);font-size:12px;font-weight:600;letter-spacing:.4px}
+ .ex-link-list{display:flex;flex-direction:column;gap:6px}.ex-link-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}.ex-link-row>span{overflow-wrap:anywhere}.ex-link-missing{color:var(--dsw-alias-label-secondary);font-size:13px}
+ .ex-timeline{position:relative;margin-left:4px;padding-left:27px;border-left:1px solid var(--dsw-alias-border-l1)}.ex-timeline-item{position:relative;display:flex;align-items:flex-start;gap:13px;margin-bottom:9px}.ex-timeline-item::before{content:'';position:absolute;left:-32px;top:18px;width:9px;height:9px;border-radius:50%;background:var(--dsw-alias-button-primary-fill);box-shadow:0 0 0 4px var(--dsw-alias-bg-base)}.ex-timeline-date{flex:none;width:78px;padding-top:12px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.5}.ex-timeline-card{flex:1;min-width:0}.ex-timeline-card button{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:flex-start!important;gap:4px!important;width:100%;padding:10px 12px!important;border:1px solid transparent!important;border-radius:10px!important}.ex-timeline-card button:hover:enabled{border-color:var(--dsw-alias-border-l1)!important;background:var(--dsw-alias-bg-layer-1)!important}.ex-timeline-title{font-size:14px;font-weight:500;line-height:1.75;overflow-wrap:anywhere}.ex-timeline-source{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+ .ex-more-button{display:flex!important;margin:13px auto 0;border:1px solid var(--dsw-alias-border-l1)!important;color:var(--dsw-alias-label-secondary);font-size:13px!important}
  .ex-control-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:19px 20px;border:1px solid var(--dsw-alias-border-l1);border-radius:13px;background:var(--dsw-alias-bg-layer-1)}.ex-control-copy{min-width:0}.ex-control-copy b{display:block;font-size:15px}.ex-control-copy p{margin-top:3px!important;color:var(--dsw-alias-label-secondary);font-size:13px}.ex-switch{display:inline-flex!important;align-items:center;flex:none;gap:8px!important;padding:5px 7px!important;font-size:11px!important;color:var(--dsw-alias-label-secondary)}.ex-switch-track{display:block;width:30px;height:18px;padding:2px;border-radius:20px;background:var(--dsw-alias-border-l2)}.ex-switch-track.is-on{background:var(--dsw-alias-button-primary-fill)}.ex-switch-dot{display:block;width:14px;height:14px;border-radius:50%;background:var(--dsw-alias-bg-base);transition:transform .16s ease}.ex-switch-track.is-on .ex-switch-dot{transform:translateX(12px)}
- .ex-profile-settings{margin-top:9px;border:1px solid var(--dsw-alias-border-l1);border-radius:11px;background:var(--dsw-alias-bg-base)}.ex-profile-settings summary{padding:11px 14px;color:var(--dsw-alias-label-secondary);font-size:13px;cursor:pointer}.ex-profile-body{padding:0 14px 14px;border-top:1px solid var(--dsw-alias-border-l1)}.ex-profile-form{display:flex;gap:8px;align-items:center;margin:13px 0}.ex-profile-form input{flex:1;min-width:0}.ex-profile-row{display:flex;align-items:center;gap:10px;min-height:42px;padding:7px 0;border-top:1px solid var(--dsw-alias-border-l1)}.ex-profile-info{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px}.ex-profile-name{font-size:13px;overflow-wrap:anywhere}.ex-badge{display:inline-flex;padding:1px 6px;border-radius:5px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:11px}.ex-profile-body>.ex-inline-note{margin-top:8px!important}
- .ex-tabs{display:flex;gap:4px;margin:25px 0 8px;border-bottom:1px solid var(--dsw-alias-border-l1)}.ex-tab{min-height:38px!important;padding:8px 12px!important;margin-bottom:-1px;border-radius:8px 8px 0 0!important;color:var(--dsw-alias-label-secondary);font-size:13px!important}.ex-tab.is-active{color:var(--dsw-alias-label-primary);box-shadow:inset 0 -2px 0 var(--dsw-alias-button-primary-fill)}.ex-manage-list{display:flex;flex-direction:column}.ex-manage-row{display:flex;align-items:flex-start;gap:14px;padding:15px 0;border-bottom:1px solid var(--dsw-alias-border-l1)}.ex-manage-copy{flex:1;min-width:0}.ex-manage-title{font-size:14px;font-weight:500;line-height:1.75;overflow-wrap:anywhere}.ex-manage-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;margin-top:4px;color:var(--dsw-alias-label-secondary);font-size:12px}.ex-manage-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:3px;flex:none}.ex-manage-actions button{min-height:32px!important;padding:5px 8px!important;font-size:12px!important}.ex-notes-more{display:flex!important;margin:10px auto 0;color:var(--dsw-alias-label-secondary);font-size:13px!important}
- .ex-activity-event{padding:15px 0;border-top:1px solid var(--dsw-alias-border-l1)}.ex-event-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.ex-event-progress{font-size:14px;line-height:1.8;overflow-wrap:anywhere}.ex-event-detail{margin-top:8px!important;padding:9px 11px;border-radius:8px;background:var(--dsw-alias-bg-layer-1);font-size:13px;line-height:1.75}.ex-event-quote{margin-top:9px!important;padding-left:11px;border-left:2px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1.75;overflow-wrap:anywhere}.ex-file-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:8px;color:var(--dsw-alias-label-secondary);font-size:12px}.ex-land path{vector-effect:non-scaling-stroke}
- .ex-space>.ex-loading{grid-column:1/-1}.ex-loading{display:flex;align-items:center;justify-content:center;gap:10px;height:100%;min-height:240px;color:var(--dsw-alias-label-secondary)}.ex-spinner{display:inline-block;width:17px;height:17px;border:2px solid var(--dsw-alias-border-l2);border-top-color:var(--dsw-alias-label-secondary);border-radius:50%;animation:ex-spin .9s linear infinite}.ex-alert{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;margin:0 0 14px;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-state-error-primary);font-size:13px}.ex-onboarding{display:flex;align-items:center;justify-content:center;min-height:100%;padding:34px}.ex-onboarding-card{width:100%;max-width:430px;padding:28px;border:1px solid var(--dsw-alias-border-l1);border-radius:15px;background:var(--dsw-alias-bg-layer-1)}.ex-onboarding-card h2{margin-top:15px}.ex-onboarding-card p{margin:8px 0 18px!important;color:var(--dsw-alias-label-secondary)}.ex-onboarding-card form{display:flex;gap:8px}.ex-onboarding-card input{flex:1;min-width:0}.ex-inline-loading{display:flex;align-items:center;gap:9px;padding:40px 5px;color:var(--dsw-alias-label-secondary)}@keyframes ex-spin{to{transform:rotate(360deg)}}
- @media(max-width:1100px){.ex-topic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ex-hero-copy{width:69%}}
- @media(max-width:820px){.ex-space{height:auto;min-height:100%;overflow:visible}.ex-rail{padding:12px 12px 0;gap:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);overflow:visible}.ex-brand{padding:0 5px}.ex-identity{display:none}.ex-nav{margin-top:0;gap:2px}.ex-nav-item{min-height:42px!important;padding:8px 10px!important;font-size:12px!important}.ex-main{overflow:visible}.ex-page{padding:20px 16px 64px}.ex-detail-page{padding:17px 16px 64px}.ex-topic-grid{gap:9px}.ex-hero{padding:21px 20px;min-height:230px;align-items:flex-start}.ex-hero-copy{width:100%}.ex-land{width:100%;height:145px;opacity:.55}.ex-portrait{font-size:14px}.ex-head{align-items:center}.ex-search-button span{display:none}.ex-search-button{padding:8px!important}.ex-control-card{padding:15px}.ex-manage-row{flex-wrap:wrap}.ex-manage-actions{flex:1 1 100%;justify-content:flex-start;padding-left:0}}
- @media(max-width:520px){.ex-space h1{font-size:25px}.ex-nav{gap:0;justify-content:space-between}.ex-nav-item{flex:1;min-width:0;padding:8px 5px!important;gap:5px!important;font-size:11px!important}.ex-topic-grid{grid-template-columns:1fr}.ex-activity-card{padding:16px}.ex-timeline-date{width:48px}.ex-timeline-item{gap:8px}.ex-profile-form{flex-wrap:wrap}.ex-profile-form input{flex-basis:100%}.ex-profile-form button{flex:1}.ex-control-card{align-items:flex-start;flex-direction:column;gap:11px}.ex-switch{padding-left:0!important}.ex-detail-title{font-size:22px!important}.ex-action-row{gap:5px}.ex-manage-actions button{padding:6px 7px!important}.ex-onboarding-card{padding:22px}.ex-onboarding-card form{flex-wrap:wrap}.ex-onboarding-card input{flex-basis:100%}.ex-onboarding-card button{width:100%}}
+ .ex-profile-settings{margin-top:10px;border:1px solid var(--dsw-alias-border-l1);border-radius:11px;background:var(--dsw-alias-bg-base)}.ex-profile-settings summary{padding:11px 14px;color:var(--dsw-alias-label-secondary);font-size:13px;cursor:pointer}.ex-profile-body{padding:0 14px 14px;border-top:1px solid var(--dsw-alias-border-l1)}.ex-profile-form{display:flex;gap:8px;align-items:center;margin:13px 0}.ex-profile-form input{flex:1;min-width:0}.ex-profile-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-height:42px;padding:7px 0;border-top:1px solid var(--dsw-alias-border-l1)}.ex-profile-rename{display:flex;align-items:center;gap:8px;flex:1 1 260px;min-width:0;margin:0}.ex-profile-rename input{flex:1;min-width:0;min-height:34px;padding:6px 10px}.ex-profile-rename button{flex:none;min-height:34px!important;padding:6px 10px!important;font-size:12px!important}.ex-profile-info{flex:0 1 auto;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px}.ex-profile-name{font-size:13px;overflow-wrap:anywhere}.ex-badge{display:inline-flex;padding:1px 6px;border-radius:5px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);font-size:11px}.ex-profile-body>.ex-inline-note{margin-top:8px!important}
+ .ex-tabs{display:flex;gap:4px;margin:24px 0 6px;border-bottom:1px solid var(--dsw-alias-border-l1);overflow-x:auto}.ex-tab{min-height:38px!important;padding:8px 12px!important;margin-bottom:-1px;border-radius:8px 8px 0 0!important;color:var(--dsw-alias-label-secondary);font-size:13px!important;white-space:nowrap}.ex-tab.is-active{color:var(--dsw-alias-label-primary);box-shadow:inset 0 -2px 0 var(--dsw-alias-button-primary-fill)}
+ .ex-manage-list{display:flex;flex-direction:column}.ex-manage-row{display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px solid var(--dsw-alias-border-l1)}.ex-manage-copy{flex:1;min-width:0}.ex-manage-title{font-size:14px;font-weight:500;line-height:1.75;overflow-wrap:anywhere}.ex-manage-desc{margin-top:2px!important;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1.7;overflow-wrap:anywhere}.ex-manage-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;margin-top:4px;color:var(--dsw-alias-label-secondary);font-size:12px;overflow-wrap:anywhere}.ex-manage-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:3px;flex:none;max-width:60%}.ex-manage-actions button{min-height:32px!important;padding:5px 8px!important;font-size:12px!important}.ex-manage-row.is-dir .ex-manage-title{color:var(--dsw-alias-label-secondary)}
+ .ex-audit-row{display:flex;flex-direction:column;gap:3px;padding:11px 0;border-bottom:1px solid var(--dsw-alias-border-l1)}.ex-audit-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:500}.ex-audit-body{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+ .ex-search-input{margin-bottom:16px}.ex-result-title{font-size:14px;font-weight:600;overflow-wrap:anywhere}.ex-result-snippet{margin-top:3px!important;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1.75;overflow-wrap:anywhere}
+ .ex-space>.ex-loading{grid-column:1/-1}.ex-loading{display:flex;align-items:center;justify-content:center;gap:10px;height:100%;min-height:240px;color:var(--dsw-alias-label-secondary)}.ex-spinner{display:inline-block;width:17px;height:17px;border:2px solid var(--dsw-alias-border-l2);border-top-color:var(--dsw-alias-label-secondary);border-radius:50%;animation:ex-spin .9s linear infinite}.ex-onboarding{display:flex;align-items:center;justify-content:center;min-height:100%;padding:34px}.ex-onboarding-card{width:100%;max-width:430px;padding:28px;border:1px solid var(--dsw-alias-border-l1);border-radius:15px;background:var(--dsw-alias-bg-layer-1)}.ex-onboarding-card h2{margin-top:15px}.ex-onboarding-card p{margin:8px 0 18px!important;color:var(--dsw-alias-label-secondary)}.ex-onboarding-card form{display:flex;gap:8px}.ex-onboarding-card input{flex:1;min-width:0}.ex-inline-loading{display:flex;align-items:center;gap:9px;padding:40px 5px;color:var(--dsw-alias-label-secondary)}@keyframes ex-spin{to{transform:rotate(360deg)}}
+ @media(max-width:1100px){.ex-topic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:820px){.ex-space{height:auto;min-height:100%;overflow:visible}.ex-rail{padding:12px 12px 0;gap:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}.ex-identity{display:none}.ex-nav{gap:2px}.ex-nav-item{min-height:42px!important;padding:8px 10px!important;font-size:12px!important}.ex-main{overflow:visible}.ex-page{padding:20px 16px 64px}.ex-detail-page{padding:17px 16px 64px}.ex-topic-grid{gap:9px}.ex-head{align-items:center}.ex-search-button span{display:none}.ex-search-button{padding:8px!important}.ex-control-card{padding:15px}.ex-manage-row{flex-wrap:wrap}.ex-manage-actions{flex:1 1 100%;justify-content:flex-start;max-width:100%}.ex-field{grid-template-columns:minmax(0,1fr);gap:1px}}
+ @media(max-width:520px){.ex-space h1{font-size:24px}.ex-nav{gap:0;justify-content:space-between}.ex-nav-item{flex:1;min-width:0;padding:8px 5px!important;gap:5px!important;font-size:11px!important}.ex-topic-grid{grid-template-columns:1fr}.ex-activity-card{padding:15px}.ex-timeline-date{width:50px}.ex-timeline-item{gap:8px}.ex-profile-form{flex-wrap:wrap}.ex-profile-form input{flex-basis:100%}.ex-profile-form button{flex:1}.ex-profile-rename{flex-wrap:wrap}.ex-profile-rename input{flex-basis:100%}.ex-profile-rename button{flex:1}.ex-control-card{align-items:flex-start;flex-direction:column;gap:11px}.ex-switch{padding-left:0!important}.ex-detail-title{font-size:21px!important}.ex-action-row{gap:5px}.ex-onboarding-card{padding:22px}.ex-onboarding-card form{flex-wrap:wrap}.ex-onboarding-card input{flex-basis:100%}.ex-onboarding-card button{width:100%}.ex-index-card{padding:16px}.ex-index-text{padding:11px 12px}.ex-markdown{padding:12px 13px}}
  @media(prefers-reduced-motion:reduce){.ex-spinner{animation-duration:1.8s}.ex-switch-dot{transition:none}}
  `
+ const ERROR_TEXT={invalid_request:'请求没有通过校验，请刷新后重试。',invalid_path:'这个路径无法读取。',not_found:'这个文件不存在，可能已被移动或删除。',stale:'文件刚刚发生了变化，请刷新后重试。',conflict:'文件与索引记录不一致，操作已停止。',forbidden:'这个操作不被允许。',evidence_not_found:'这条原话不存在，可能已被删除。',archive_failed:'归档没有完成，档案内容保持不变。',delete_failed:'删除没有完成，档案内容保持不变。',internal:'操作没有完成，请稍后重试。'}
+ function errorMessage(error) {
+  const code=error&&error.code
+  return (code&&ERROR_TEXT[code])||'操作没有完成，请稍后重试。'
+ }
  async function api(action,extra={}) {
-  const response=await fetch('/explore/settings',{method:'POST',headers:{'X-Explore-Settings':'1','Content-Type':'application/json'},body:JSON.stringify({action,...extra})})
-  if(!response.ok) throw Error('请求失败')
-  return response.json()
+  const response=await fetch('/explore-together/settings',{method:'POST',headers:{'X-Explore-Together-Settings':'1','Content-Type':'application/json'},body:JSON.stringify({action,...extra})})
+  let payload=null
+  try { payload=await response.json() } catch {}
+  if(!response.ok) { const error=Error((payload&&payload.error)||'request_failed'); error.code=payload&&payload.error; throw error }
+  return payload||{}
+ }
+ // The main-view session is the SessionSummary retained by mainView (the same
+ // rule the settings shell uses). Root-scoped slot components receive the
+ // global useSessions hook as a standard prop; the owner props only carry close.
+ function selectMainSessionId(state) {
+  if(!state||!state.byId) return undefined
+  for (const session of Object.values(state.byId)) {
+   if(session&&session.retainedBy&&(session.retainedBy.mainView||0)>0) return session.id
+  }
+  return undefined
  }
  function fmtDate(value,style) {
   if(!value) return ''
@@ -73,27 +117,31 @@ window.__ModuleLoader__.load({ id:'dsh-explore', factory(require) {
   if(Number.isNaN(date.getTime())) return ''
   return fmtDate(value)+' '+String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0')
  }
- function recordTime(record) { return Date.parse(record.lastEvidence||record.last_support||record.firstEvidence||'')||0 }
- function sortRecent(records) { return [...records].sort((a,b)=>recordTime(b)-recordTime(a)||b.id-a.id) }
- function activeRecords(data) { return (data?.records||[]).filter(record=>!record.archived&&record.claim) }
- function recordsForTopic(data,topic) { return sortRecent(activeRecords(data).filter(record=>(record.topics||[]).includes(topic))) }
- function kindLabel(kind) { return {fact:'事实',state:'状态',hypothesis:'推测',activity:'活动'}[kind]||'记忆' }
- function judgmentLabel(judgment) { return {weak_support:'支持',strong_support:'较强支持',confirm:'确认',weak_counter:'反证',strong_counter:'较强反证',deny:'否定',related:'相关背景'}[judgment]||'相关背景' }
- function portraitRecords(records) {
-  const candidates=records.filter(record=>!record.archived&&record.claim)
-  const sorted=sortRecent(candidates)
-  const topics=new Set(),selected=[]
-  for(const record of sorted) {
-   const related=(record.topics||[]).filter(topic=>TOPICS.includes(topic))
-   if(selected.length&&related.length&&related.every(topic=>topics.has(topic))) continue
-   related.forEach(topic=>topics.add(topic))
-   selected.push(record)
-   if(selected.length===3) break
-  }
-  return selected
+ function fmtSize(size) {
+  if(!Number.isFinite(size)) return ''
+  if(size<1024) return size+' B'
+  return (size/1024).toFixed(1)+' KB'
  }
- function stripEnd(text) { return String(text||'').trim().replace(/[。；;.!！?？]+$/u,'') }
- function Empty({icon,title,copy}) {
+ function kindLabel(kind) {
+  return {root:'主题文件',child:'子文件',activity:'活动事件',index:'自动索引',archive:'归档文件',directory:'目录',file:'文件'}[kind]||'文件'
+ }
+  function actionLabel(action) {
+   return {create:'新建',replace:'改写',delete:'删除',move:'移动',trash:'删除',remove:'删除',archive:'归档',unarchive:'取消归档',restore:'恢复',split:'拆分',merge:'合并',evidence_delete:'删除原话',deleteEvidence:'删除原话',rebuild:'重建索引',ensure:'初始化'}[action]||String(action||'变更')
+  }
+  function validateProfileName(value) {
+   if(typeof value!=='string') return {error:'档案名称不能为空。'}
+   const name=value.trim()
+   if(!name) return {error:'档案名称不能为空。'}
+   if(name.length>64) return {error:'档案名称最多 64 个字符（当前 '+name.length+' 个）。'}
+   if(/\p{Cc}/u.test(name)) return {error:'档案名称不能包含控制字符。'}
+   return {name}
+  }
+  function profileDrafts(snapshot) {
+   const drafts={}
+   for(const item of (snapshot&&snapshot.profiles)||[]) drafts[item.id]=item.name
+   return drafts
+  }
+  function Empty({icon,title,copy}) {
   return h('div',{className:'ex-empty'},h('span',{className:'ex-empty-icon'},h(Icon,{name:icon||'book',size:22})),h('p',{className:'ex-empty-title'},title),h('p',{className:'ex-empty-copy'},copy))
  }
  function Loading({label}) {
@@ -102,266 +150,282 @@ window.__ModuleLoader__.load({ id:'dsh-explore', factory(require) {
  function InlineLoading({label}) {
   return h('div',{className:'ex-inline-loading',role:'status'},h('span',{className:'ex-spinner','aria-hidden':'true'}),h('span',null,label||'正在读取…'))
  }
- function Land() {
-  return h('svg',{className:'ex-land',viewBox:'0 0 520 250',preserveAspectRatio:'xMidYMax slice','aria-hidden':'true'},
-   h('circle',{cx:373,cy:63,r:32,fill:'currentColor',opacity:.1}),
-   h('path',{d:'M0 147Q87 88 161 126T308 112T457 85L520 73V188H0Z',fill:'currentColor',opacity:.08}),
-   h('path',{d:'M0 140Q109 113 193 144T381 134L520 98V185H0Z',fill:'currentColor',opacity:.1}),
-   h('path',{d:'M0 171Q155 160 259 177T520 140V250H0Z',fill:'currentColor',opacity:.08}),
-   h('path',{d:'M271 183h82m-47 7h65m-109 8h78m-42 9h55m-75 15h31',fill:'none',stroke:'currentColor',strokeWidth:1.5,strokeLinecap:'round',opacity:.35}),
-   h('path',{d:'M426 228q-5-55-16-74m15 75q-7-31-26-42m26 44q2-33 17-56m10 53q2-62 28-91m-19 87q-1-36-16-58m16 62q7-30 32-41',fill:'none',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round',opacity:.45}),
-   h('path',{d:'M155 75q10-3 17 7 3-11 15-12m11-13q7 0 10 5 3-7 9-9',fill:'none',stroke:'currentColor',strokeWidth:1.5,strokeLinecap:'round',opacity:.4})
-  )
- }
  function Header({title,subtitle,onSearch}) {
   return h('header',{className:'ex-head'},h('div',{className:'ex-head-copy'},h('h1',null,title),subtitle&&h('p',{className:'ex-sub'},subtitle)),onSearch&&h('button',{type:'button',className:'ex-search-button','aria-label':'搜索记忆',onClick:onSearch},h(Icon,{name:'search',size:16}),h('span',null,'搜索记忆')))
  }
- function RecordLine({record,onOpen}) {
-  const topic=(record.topics||[]).find(value=>TOPICS.includes(value))
-  return h('button',{type:'button',className:'ex-record-line',onClick:()=>onOpen(record.id)},
-   h('span',{className:'ex-record-icon'},h(Icon,{name:TOPIC_ICONS[topic]||'book',size:17})),
-   h('span',{className:'ex-record-copy'},h('span',{className:'ex-record-title'},record.claim),h('span',{className:'ex-record-meta'},h('span',null,kindLabel(record.kind)),record.archived&&h('span',null,'已归档'),topic&&h('span',null,topic),record.kind==='hypothesis'&&h('span',null,'证据分 '+(record.score??0)),fmtDate(record.lastEvidence||record.last_support,'short')&&h('span',null,fmtDate(record.lastEvidence||record.last_support,'short')))),
-   h('span',{className:'ex-chevron'},h(Icon,{name:'right',size:15}))
-  )
+ function CitationList({citations}) {
+  if(!citations||!citations.length) return h('p',{className:'ex-inline-note'},'这份文件没有引用原话依据。')
+  return h('div',{className:'ex-quote-list'},citations.map((citation,index)=>{
+   const invalid=citation.valid===false||citation.deleted
+   return h('div',{key:'c'+String(citation.id)+'-'+index,className:'ex-quote'+(invalid?' is-invalid':'')},
+    h('div',{className:'ex-quote-head'},h('span',{className:'ex-tag'},'原话 #'+citation.id),citation.time&&h('time',{className:'ex-quote-date'},fmtDateTime(citation.time)),invalid&&h('span',{className:'ex-invalid-tag'},'依据已删除、需复核')),
+    citation.quote?h('p',null,citation.quote):h('p',{className:'ex-inline-note'},'原话已删除，无法再核对。')
+   )
+  }))
  }
- function AboutPage({data,openTopic,openRecord,openDetail,onTimeline}) {
-  const records=activeRecords(data)
-  const portrait=portraitRecords(data.records||[])
-  const recent=sortRecent(records).slice(0,4)
-  const overview=portrait.length?portrait.map(record=>stripEnd(record.claim)).join('。')+'。':''
-  return h('div',{className:'ex-page'},h(Header,{title:'关于我',subtitle:'看看记忆里留下了哪些认识，以及它们从何而来。',onSearch:()=>openDetail({type:'search'})}),
-   h('section',{className:'ex-hero'},h(Land),
-    h('div',{className:'ex-hero-copy'},h('div',{className:'ex-eyebrow'},h(Icon,{name:'star',size:17}),'记忆中的概览'),
-     portrait.length?h('p',{className:'ex-portrait'},overview):h('p',{className:'ex-portrait'},'还没有足够的记忆形成概览。'),
-     portrait.length?h('p',{className:'ex-hero-note'},'这里把几条覆盖不同方面的整理结果放在一起，没有另外生成一段判断。'):h('p',{className:'ex-hero-note'},'在正常对话中积累的内容，会逐渐出现在这里。'),
-     portrait.length&&h('button',{type:'button',className:'ex-link-button',onClick:()=>openDetail({type:'portrait'})},'查看概览引用的记忆',h(Icon,{name:'right',size:15}))
-    )
+ function LinkList({links,onOpen}) {
+  const rows=(links||[]).filter(link=>link.kind!=='evidence')
+  if(!rows.length) return h('p',{className:'ex-inline-note'},'这份文件没有链接到其他文件。')
+  return h('div',{className:'ex-link-list'},rows.map((link,index)=>{
+   const key='l'+index
+   if(link.kind==='file'&&link.exists){
+    return h('div',{key,className:'ex-link-row'},h('button',{type:'button',className:'ex-link-button',onClick:()=>onOpen&&onOpen(link.path)},h(Icon,{name:'file',size:14}),link.label||link.path),h('span',{className:'ex-inline-note'},link.path),link.archived&&h('span',{className:'ex-tag'},'已归档'))
+   }
+   if(link.kind==='directory') return h('div',{key,className:'ex-link-row'},h('span',{className:'ex-tag'},'目录'),h('span',null,link.label||link.path),h('span',{className:'ex-inline-note'},link.path))
+   if(link.kind==='external') return h('div',{key,className:'ex-link-row'},h('span',{className:'ex-tag'},'外部链接'),h('span',null,link.label||link.target))
+   if(link.kind==='file') return h('div',{key,className:'ex-link-row'},h('span',{className:'ex-link-missing'},(link.label||link.path)+' · 链接指向的文件不存在'),h('span',{className:'ex-inline-note'},link.path))
+   return h('div',{key,className:'ex-link-row'},h('span',{className:'ex-link-missing'},(link.label||'链接')+' 无法解析'))
+  }))
+ }
+ function ActivityFields({activity,onOpenFile}) {
+  const a=activity||{}
+  const fields=[]
+  fields.push(h('div',{key:'progress',className:'ex-field'},h('span',{className:'ex-field-label'},'进展'),h('div',{className:'ex-field-value ex-progress'},a.progress||'—')))
+  if(a.decision) fields.push(h('div',{key:'decision',className:'ex-field'},h('span',{className:'ex-field-label'},'决定'),h('div',{className:'ex-field-value'},a.decision)))
+  if(a.question) fields.push(h('div',{key:'question',className:'ex-field'},h('span',{className:'ex-field-label'},'待解决问题'),h('div',{className:'ex-field-value'},a.question)))
+  if(a.file||a.receipt) fields.push(h('div',{key:'file',className:'ex-field'},h('span',{className:'ex-field-label'},'文件引用'),h('div',{className:'ex-field-value'},a.file?h('span',null,a.file):null,a.receipt&&h('div',{className:'ex-inline-note'},'工具回执 · '+(a.receipt.tool||'工具操作')+' · '+(a.receipt.path||'')))))
+  if(a.related||a.reason) fields.push(h('div',{key:'related',className:'ex-field'},h('span',{className:'ex-field-label'},'相关活动'),h('div',{className:'ex-field-value'},a.relatedTitle||a.related||'',a.reason&&h('div',{className:'ex-inline-note'},'联系依据 · '+a.reason))))
+  fields.push(h('div',{key:'evidence',className:'ex-field'},h('span',{className:'ex-field-label'},'原话依据'),h('div',{className:'ex-field-value'},h(CitationList,{citations:a.evidence||[]}))))
+  return h('div',{className:'ex-activity-fields'},fields)
+ }
+ function AuditList({rows}) {
+  if(!rows||!rows.length) return h('p',{className:'ex-inline-note'},'还没有操作记录。')
+  return h('div',null,rows.map((row,index)=>h('div',{key:'op'+(row.id!=null?row.id:index),className:'ex-audit-row'},
+   h('div',{className:'ex-audit-head'},h('span',{className:'ex-tag'},actionLabel(row.action)),row.path&&h('span',null,row.path),row.time&&h('time',{className:'ex-inline-note'},fmtDateTime(row.time))),
+   h('div',{className:'ex-audit-body'},
+    row.afterSha&&h('span',null,'版本 '+(row.beforeSha?String(row.beforeSha).slice(0,8)+' → ':'')+String(row.afterSha).slice(0,8)+' '),
+    row.evidenceIds&&row.evidenceIds.length>0&&h('span',null,'· 原话 '+row.evidenceIds.map(id=>'#'+id).join('、')+' '),
+    row.activityId&&h('span',null,'· 活动 '+row.activityId+(row.eventId?' / '+row.eventId:'')+' '),
+    row.detail&&h('span',null,'· '+(typeof row.detail==='string'?row.detail:JSON.stringify(row.detail)))
+   )
+  )))
+ }
+ function AboutPage({data,openFile,openSearch,onTimeline}) {
+  const memory=data.memory||{},index=memory.index||{},roots=memory.roots||[],timeline=memory.timeline||[],counts=memory.counts||{}
+  const recent=timeline.slice(0,4)
+  return h('div',{className:'ex-page'},h(Header,{title:'关于我',subtitle:'文件记忆里留下了哪些认识，以及它们从何而来。',onSearch:openSearch}),
+   h('section',{className:'ex-index-card'},
+    h('div',{className:'ex-index-head'},h('div',{className:'ex-eyebrow'},h(Icon,{name:'star',size:17}),'自动生成的总览 · MEMORY.md'),h('span',{className:'ex-index-note'},index.length!=null?(index.length+(index.limit?' / '+index.limit:'')+' 字符'):'')),
+    h('div',{className:'ex-index-text',role:'article','aria-label':'自动生成的记忆索引'},index.content||'九类记忆暂无记录。'),
+    h('p',{className:'ex-inline-note',style:{marginTop:'10px'}},'这段索引由九份主题文件的名称与描述自动生成，可能包含推测、错误或过期；点开任一主题文件可以看到正文、子文件、逐条依据与原话日期。')
    ),
-   h('section',{className:'ex-section'},h('div',{className:'ex-section-head'},h('h2',{className:'ex-section-title'},'从不同角度了解你'),h('span',{className:'ex-section-note'},'9 个维度')),
-    h('div',{className:'ex-topic-grid'},TOPICS.map(topic=>{const list=recordsForTopic(data,topic),latest=list[0];return h('button',{key:topic,type:'button',className:'ex-topic',onClick:()=>openTopic(topic)},h('span',{className:'ex-topic-top'},h('span',{className:'ex-topic-icon'},h(Icon,{name:TOPIC_ICONS[topic],size:17})),h('span',{className:'ex-topic-name'},topic),h('span',{className:'ex-chevron',style:{marginTop:0}},h(Icon,{name:'right',size:14}))),h('span',{className:'ex-topic-preview'},latest?latest.claim:'还没有相关记录'),h('span',{className:'ex-topic-count'},list.length?list.length+' 条记录':'等待记忆积累'))}))
-   ),
+   h('section',{className:'ex-section'},h('div',{className:'ex-section-head'},h('h2',{className:'ex-section-title'},'九个方向'),h('span',{className:'ex-section-note'},'9 类主题文件')),
+    h('div',{className:'ex-topic-grid'},roots.map(root=>h('button',{key:root.path,type:'button',className:'ex-topic',disabled:!root.exists,title:root.exists?'':'这份主题文件当前不存在（已归档或已删除）',onClick:()=>root.exists&&openFile(root.path)},
+     h('span',{className:'ex-topic-top'},h('span',{className:'ex-topic-icon'},h(Icon,{name:TOPIC_ICONS[root.name]||'book',size:17})),h('span',{className:'ex-topic-name'},root.name||root.path),h('span',{className:'ex-chevron'},h(Icon,{name:'right',size:14}))),
+     h('span',{className:'ex-topic-preview'},root.description||'暂无记录'),
+     h('span',{className:'ex-topic-meta'},h('span',null,root.updated?'更新于 '+fmtDate(root.updated,'month'):'尚未更新'),(root.children||0)>0&&h('span',null,'· '+(root.children)+' 份子文件'),(root.invalidEvidenceRefs||0)>0&&h('span',{className:'ex-invalid-tag'},'依据需复核'))
+    ))
+   )),
    h('section',{className:'ex-section'},h('div',{className:'ex-section-head'},h('h2',{className:'ex-section-title'},'最近的变化'),h('button',{type:'button',className:'ex-link-button',onClick:onTimeline},'全部历程',h(Icon,{name:'right',size:14}))),
-    recent.length?h('div',{className:'ex-record-list'},recent.map(record=>h(RecordLine,{key:record.id,record,onOpen:openRecord}))):h(Empty,{icon:'clock',title:'还没有整理后的记忆',copy:'经历和认识会在这里留下时间线。'})
+    recent.length?h('div',{className:'ex-record-list'},recent.map(item=>h('button',{key:item.key,type:'button',className:'ex-record-line',disabled:!item.path,onClick:()=>item.path&&openFile(item.path)},
+     h('span',{className:'ex-record-icon'},h(Icon,{name:item.kind==='activity'?'book':'file',size:17})),
+     h('span',{className:'ex-record-copy'},h('span',{className:'ex-record-title'},item.title),h('span',{className:'ex-record-meta'},item.meta&&h('span',null,item.meta),item.time&&h('span',null,fmtDateTime(item.time)))),
+     item.path&&h('span',{className:'ex-chevron'},h(Icon,{name:'right',size:15}))
+    ))):h(Empty,{icon:'clock',title:'还没有文件变化',copy:'当对话中的模型在需要时更新记忆文件，变化会出现在这里。'}),
+    counts.evidence>0&&h('p',{className:'ex-inline-note',style:{marginTop:'12px'}},'档案里保存了 '+counts.evidence+' 条原话依据，可在「记忆管理」中查看或删除。')
    )
   )
  }
- function ActivitiesPage({data,openActivity,onSearch}) {
-  return h('div',{className:'ex-page'},h(Header,{title:'我的活动',subtitle:'你做过的具体事情，以及它们留下的进展。',onSearch}),
-   data.activities.length?h('div',{className:'ex-activity-list'},data.activities.map(activity=>h('article',{key:activity.id,className:'ex-activity-card'},
-    h('div',{className:'ex-activity-head'},h('h2',{className:'ex-activity-title'},activity.title),h('span',{className:'ex-activity-date'},fmtDate(activity.time,'short'))),
-    h('p',{className:'ex-activity-progress'},activity.progress),
-    activity.question&&h('div',{className:'ex-activity-question'},h('span',{className:'ex-label'},'未解决的问题'),h('span',{className:'ex-question-text'},activity.question)),
-    (activity.decision||activity.file||activity.relatedTitle)&&h('div',{className:'ex-activity-meta'},activity.decision&&h('span',{className:'ex-tag'},'决定 · '+activity.decision),activity.file&&h('span',{className:'ex-tag'},'文件 · '+activity.file),activity.relatedTitle&&h('span',{className:'ex-tag'},'相关 · '+activity.relatedTitle)),
-    h('div',{className:'ex-activity-actions'},h('button',{type:'button',className:'ex-link-button',onClick:()=>openActivity(activity.id)},'查看活动历程',h(Icon,{name:'right',size:15})))
-   ))):h(Empty,{icon:'book',title:'还没有活动记录',copy:'当你完成或推进一件具体的事情，进展和未解决的问题会出现在这里。'})
+ function ActivitiesPage({data,openFile,openSearch}) {
+  const groups=(data.memory&&data.memory.activityGroups)||[]
+  return h('div',{className:'ex-page'},h(Header,{title:'我的活动',subtitle:'你在具体事情上的进展、决定和还没解决的问题，来自活动事件文件。',onSearch:openSearch}),
+   groups.length?h('div',{className:'ex-activity-list'},groups.map(group=>h('article',{key:group.activityId,className:'ex-activity-card'},
+    h('div',{className:'ex-activity-head'},h('h2',{className:'ex-activity-title'},group.title||group.activityId),h('span',{className:'ex-activity-date'},fmtDate(group.latestTime||(group.events[0]&&group.events[0].time),'short'))),
+    (group.events||[]).map((event,index)=>h('div',{key:event.path||event.eventId||index,className:'ex-activity-event'},
+     h('div',{className:'ex-event-head'},h('span',{className:'ex-inline-note'},event.time?fmtDateTime(event.time):''),event.path&&h('button',{type:'button',className:'ex-link-button',onClick:()=>openFile(event.path)},'查看活动记录文件',h(Icon,{name:'right',size:13}))),
+     h(ActivityFields,{activity:event,onOpenFile:openFile})
+    ))
+   ))):h(Empty,{icon:'book',title:'还没有活动记录',copy:'当模型在对话中记录一件具体事情的进展、决定或未决问题时，活动事件会出现在这里。'})
   )
  }
- function TimelinePage({data,openRecord,openActivity,limit,more,onSearch}) {
-  const records=activeRecords(data).map(record=>({key:'r'+record.id,type:'record',time:record.lastEvidence||record.last_support||record.firstEvidence||'',record,title:record.claim,meta:kindLabel(record.kind)+((record.topics||[]).length?' · '+(record.topics||[])[0]:'')}))
-  const events=data.events.map((event,index)=>({key:'e'+index,type:'event',time:event.time,event,title:event.progress,meta:'活动进展 · '+event.title}))
-  const items=[...records,...events].sort((a,b)=>(Date.parse(b.time)||0)-(Date.parse(a.time)||0))
-  return h('div',{className:'ex-page'},h(Header,{title:'记忆历程',subtitle:'按时间回看经历和认识的变化。',onSearch}),
-   items.length?h('div',{className:'ex-timeline'},items.slice(0,limit).map(item=>h('div',{key:item.key,className:'ex-timeline-item'},h('time',{className:'ex-timeline-date'},fmtDate(item.time,'short')),h('div',{className:'ex-timeline-card'},h('button',{type:'button',onClick:()=>item.type==='record'?openRecord(item.record.id):openActivity(item.event.activityId)},h('span',{className:'ex-record-meta'},item.meta),h('span',{className:'ex-timeline-title'},item.title),h('span',{className:'ex-timeline-source'},item.type==='record'?'来自整理后的记忆':'来自「'+item.event.title+'」')))))):h(Empty,{icon:'clock',title:'还没有记忆历程',copy:'经历留下之后，可以在这里按时间回看。'}),
-   items.length>limit&&h('button',{type:'button',className:'ex-more-button',onClick:more},'展开更早的记忆',h(Icon,{name:'right',size:14}))
+ function TimelinePage({data,openFile,openSearch}) {
+  const items=(data.memory&&data.memory.timeline)||[]
+  return h('div',{className:'ex-page'},h(Header,{title:'记忆历程',subtitle:'按时间回看活动事件与文件变化；这里只用于审计与追溯，不提供旧版本恢复。',onSearch:openSearch}),
+   items.length?h('div',{className:'ex-timeline'},items.map(item=>h('div',{key:item.key,className:'ex-timeline-item'},
+    h('time',{className:'ex-timeline-date'},fmtDate(item.time,'short')),
+    h('div',{className:'ex-timeline-card'},h('button',{type:'button',disabled:!item.path,onClick:()=>item.path&&openFile(item.path)},
+     h('span',{className:'ex-record-meta'},item.meta&&h('span',null,item.meta),item.time&&h('span',null,fmtDateTime(item.time))),
+     h('span',{className:'ex-timeline-title'},item.title),
+     item.detail&&h('span',{className:'ex-timeline-source'},item.detail)
+    ))
+   ))):h(Empty,{icon:'clock',title:'还没有记忆历程',copy:'活动事件与文件变更记录会按时间出现在这里。'})
   )
  }
- function ManagePage({data,status,busy,error,profileName,setProfileName,onCreate,onSelect,onToggle,onRecord,onArchive,onDeleteRecord,onDeleteNote,onMoreNotes,pending,setPending,manageTab,setManageTab}) {
-  const records=data.records.filter(record=>!record.archived),archived=data.records.filter(record=>record.archived),notes=data.notes||[]
-  const statusText=!data.enabled?'已关闭。对话中已有的内容不会撤回。':status?.state==='processing'?'正在整理最近的对话…':status?.state==='failed'?'最近一次整理未完成，后续消息仍可继续整理。':'记忆已开启，会在正常对话中逐渐积累。'
-  const itemPending=key=>pending===key
-  function confirmButtons(key,yes,label) { return h('span',{className:'ex-confirm',role:'group','aria-label':'删除确认'},h('span',null,label),h('button',{type:'button',disabled:busy,onClick:()=>setPending(null)},'取消'),h('button',{type:'button',className:'ex-danger-button',disabled:busy,onClick:yes},'确认删除')) }
-  return h('div',{className:'ex-page'},h(Header,{title:'记忆管理',subtitle:'查看、归档或删除记忆。',onSearch:()=>{setManageTab('search')}}),
-   h('div',{className:'ex-control-card'},h('div',{className:'ex-control-copy'},h('b',null,data.profile.name),h('p',{role:'status'},statusText)),
-    h('button',{type:'button',className:'ex-switch',role:'switch','aria-checked':!!data.enabled,'aria-label':'个人记忆',disabled:busy,onClick:onToggle},h('span',{className:'ex-switch-track'+(data.enabled?' is-on':''),'aria-hidden':'true'},h('span',{className:'ex-switch-dot'})),h('span',null,data.enabled?'已开启':'已关闭'))
-   ),
-   h('details',{className:'ex-profile-settings'},h('summary',null,'档案设置 · '+data.profiles.length+' 个档案'),
-    h('div',{className:'ex-profile-body'},h('form',{className:'ex-profile-form',onSubmit:event=>{event.preventDefault();onCreate()}},h('input',{value:profileName,onChange:event=>setProfileName(event.target.value),placeholder:'输入档案代号','aria-label':'档案代号',maxLength:64}),h('button',{type:'submit',className:'ex-secondary-button',disabled:busy||!profileName.trim()},'新建档案')),
-     data.profiles.map(profile=>h('div',{key:profile.id,className:'ex-profile-row'},h('div',{className:'ex-profile-info'},h('span',{className:'ex-profile-name'},profile.name),profile.id===data.current?.id&&h('span',{className:'ex-badge'},'默认'),profile.id===data.bound?.id&&h('span',{className:'ex-badge'},'本会话')),profile.id!==data.current?.id&&h('button',{type:'button',className:'ex-secondary-button',disabled:busy,onClick:()=>onSelect(profile.id)},'设为默认'))),
-     h('p',{className:'ex-inline-note'},'切换默认档案只影响新会话。当前会话仍使用已绑定的档案。')
-    )
-   ),
-   h('div',{className:'ex-tabs',role:'tablist','aria-label':'记忆分类'},[['records','整理后的记忆'],['notes','原话'],['archived','已归档']].map(([id,label])=>h('button',{key:id,type:'button',role:'tab','aria-selected':manageTab===id,className:'ex-tab'+(manageTab===id?' is-active':''),onClick:()=>setManageTab(id)},label))),
-   manageTab!=='notes'&&h('div',{role:'tabpanel',className:'ex-manage-list'},(manageTab==='archived'?archived:records).length?(manageTab==='archived'?archived:records).map(record=>h('article',{key:record.id,className:'ex-manage-row'},h('div',{className:'ex-manage-copy'},h('p',{className:'ex-manage-title'},record.claim),h('div',{className:'ex-manage-meta'},h('span',null,kindLabel(record.kind)),...(record.topics||[]).map(topic=>h('span',{key:topic},topic)),record.kind==='hypothesis'&&h('span',null,'证据分 '+(record.score??0)),h('span',null,fmtDate(record.lastEvidence||record.last_support,'short')))),h('div',{className:'ex-manage-actions'},h('button',{type:'button',className:'ex-link-button',onClick:()=>onRecord(record.id)},'查看依据'),h('button',{type:'button',disabled:busy,onClick:()=>onArchive(record,!record.archived)},record.archived?'取消归档':'归档'),itemPending('record-'+record.id)?confirmButtons('record-'+record.id,()=>onDeleteRecord(record.id),'原话会保留'):h('button',{type:'button',className:'ex-danger-button',disabled:busy,onClick:()=>setPending('record-'+record.id)},'删除')))):h(Empty,{icon:'archive',title:manageTab==='archived'?'没有归档的记忆':'还没有整理后的记忆',copy:manageTab==='archived'?'归档的记忆会保留在这里。':'当对话产生可以回看的认识，它们会出现在这里。'})),
-   manageTab==='notes'&&h('div',{role:'tabpanel',className:'ex-manage-list'},notes.length?notes.map(note=>h('article',{key:note.id,className:'ex-manage-row'},h('div',{className:'ex-manage-copy'},h('p',{className:'ex-manage-title'},note.quote),h('div',{className:'ex-manage-meta'},h('span',null,fmtDateTime(note.time)),note.topic&&h('span',null,note.topic))),h('div',{className:'ex-manage-actions'},itemPending('note-'+note.id)?confirmButtons('note-'+note.id,()=>onDeleteNote(note.id),'删除后无法恢复'):h('button',{type:'button',className:'ex-danger-button',disabled:busy,onClick:()=>setPending('note-'+note.id)},'删除')))):h(Empty,{icon:'book',title:'还没有保存的原话',copy:'记忆会保留支持它的原始表达，方便回看。'}),data.more&&h('button',{type:'button',className:'ex-notes-more',disabled:busy,onClick:onMoreNotes},'查看更早的原话',h(Icon,{name:'right',size:14}))),
-   data.profile&&((data.counts?.records||0)>(data.records?.length||0)||(data.counts?.notes||0)>notes.length)&&h('p',{className:'ex-inline-note',style:{marginTop:'15px'}},'这里展示最近载入的记忆；更早的内容仍保留在档案中。')
-  )
- }
- function SearchPage({profileId,query,setQuery,openRecord,openActivity}) {
+ function SearchPage({profileId,sessionId,query,setQuery,openFile}) {
   const [result,setResult]=useState(null),[searching,setSearching]=useState(false),[searchError,setSearchError]=useState('')
   useEffect(()=>{
    let live=true;const q=query.trim()
    if(!q){setResult(null);setSearching(false);setSearchError('');return()=>{live=false}}
    setResult(null);setSearching(true);setSearchError('')
-   const timer=setTimeout(()=>{api('space-search',{profileId,query:q}).then(next=>{if(live)setResult(next)}).catch(()=>{if(live)setSearchError('搜索没有完成，请稍后重试。')}).finally(()=>{if(live)setSearching(false)})},180)
+   const timer=setTimeout(()=>{api('space-search',{profileId,sessionId,query:q}).then(next=>{if(live)setResult(next)}).catch(()=>{if(live)setSearchError('搜索没有完成，请稍后重试。')}).finally(()=>{if(live)setSearching(false)})},180)
    return()=>{live=false;clearTimeout(timer)}
-  },[profileId,query])
-  const q=query.trim(),records=result?.records||[],activities=result?.activities||[],notes=result?.notes||[]
-  const empty=!!result&&!records.length&&!activities.length&&!notes.length
-  const recordSection=records.length>0&&h('section',null,
-   h('span',{className:'ex-section-label'},'记忆'),
-   h('div',{className:'ex-record-list'},records.map(record=>h(RecordLine,{key:record.id,record,onOpen:openRecord})))
-  )
-  const activitySection=activities.length>0&&h('section',{className:'ex-detail-section'},
-   h('span',{className:'ex-section-label'},'活动'),
-   h('div',{className:'ex-activity-list'},activities.map(activity=>h('button',{key:activity.id,type:'button',className:'ex-secondary-button',style:{justifyContent:'space-between'},onClick:()=>openActivity(activity.id)},h('span',null,activity.title),h(Icon,{name:'right',size:15}))))
-  )
-  const noteSection=notes.length>0&&h('section',{className:'ex-detail-section'},
-   h('span',{className:'ex-section-label'},'原话'),
-   h('div',{className:'ex-quote-list'},notes.map(note=>h('div',{key:note.id,className:'ex-quote'},h('p',null,note.quote),h('time',{className:'ex-quote-time'},fmtDateTime(note.time)))))
-  )
-  const reachedLimit=result?.more&&(result.more.records||result.more.activities||result.more.notes)
+  },[profileId,sessionId,query])
+  const q=query.trim(),results=(result&&result.results)||[],total=result&&typeof result.total==='number'?result.total:results.length
   return h('div',{className:'ex-detail-page'},
    h('div',{className:'ex-detail-nav'},h('span',{className:'ex-section-label',style:{margin:0}},'搜索整个档案')),
-   h('div',{className:'ex-head',style:{marginBottom:'18px'}},h('input',{type:'search',value:query,onChange:event=>setQuery(event.target.value),placeholder:'搜索记忆、活动或原话…','aria-label':'搜索记忆',maxLength:200,autoFocus:true})),
-   !q&&h('p',{className:'ex-lead'},'输入关键词，会在当前档案的整理记忆、活动和原话中查找。'),
+   h('div',{className:'ex-search-input'},h('input',{type:'search',value:query,onChange:event=>setQuery(event.target.value),placeholder:'搜索记忆文件与归档…','aria-label':'搜索记忆',maxLength:200,autoFocus:true})),
+   !q&&h('p',{className:'ex-lead'},'输入关键词，会在当前档案的活动记忆文件、活动事件文件以及已归档文件中查找；结果会标出归档状态。'),
    q&&searching&&h(InlineLoading,{label:'正在搜索整个档案…'}),
    searchError&&h('div',{className:'ex-alert',role:'alert'},searchError),
    q&&result&&h('div',{className:'ex-detail-section',style:{marginTop:'6px'}},
-    recordSection,activitySection,noteSection,
-    empty&&h(Empty,{icon:'search',title:'没有找到相关记忆',copy:'换一个词试试，或输入更具体的内容。'}),
-    reachedLimit&&h('p',{className:'ex-inline-note',style:{marginTop:'18px'}},'部分结果已达到显示上限；输入更具体的关键词可以缩小范围。')
+    results.length?h('div',null,
+     h('p',{className:'ex-inline-note',style:{marginBottom:'8px'}},'找到 '+total+' 个相关文件'+(total>results.length?'（显示前 '+results.length+' 个）':'')),
+     h('div',{className:'ex-record-list'},results.map(item=>h('button',{key:item.path,type:'button',className:'ex-record-line',onClick:()=>openFile(item.path)},
+      h('span',{className:'ex-record-icon'},h(Icon,{name:item.archived?'archive':'file',size:17})),
+      h('span',{className:'ex-record-copy'},h('span',{className:'ex-result-title'},item.title||item.path),item.snippet&&h('span',{className:'ex-result-snippet'},item.snippet),h('span',{className:'ex-record-meta'},h('span',null,item.path),item.archived&&h('span',{className:'ex-tag'},'已归档'),item.updated&&h('span',null,'更新于 '+fmtDate(item.updated,'month')))),
+      h('span',{className:'ex-chevron'},h(Icon,{name:'right',size:15}))
+     )))
+    ):h(Empty,{icon:'search',title:'没有找到相关记忆',copy:'换一个词试试，或输入更具体的内容。'})
    )
   )
  }
- function DetailNav({onBack,label}) { return h('div',{className:'ex-detail-nav'},h('button',{type:'button',className:'ex-back',onClick:onBack},h(Icon,{name:'left',size:16}),'返回'),h('span',{className:'ex-inline-note'},label||'一起试试 · Try Together')) }
- function RecordDetail({record,detailData,data,loading,error,onBack,onRetry,onOpenRecord,onArchive,onDelete,pending,setPending,busy}) {
-  if(loading) return h('div',{className:'ex-detail-page'},h(DetailNav,{onBack}),h(InlineLoading,{label:'正在读取这条记忆…'}))
-  if(error||!detailData) return h('div',{className:'ex-detail-page'},h(DetailNav,{onBack}),h('div',{className:'ex-alert',role:'alert'},error||'这条记忆暂时无法读取。',h('button',{type:'button',className:'ex-secondary-button',onClick:onRetry},'重试')))
-  const item=detailData
-  const related=(item.corrections||[]).map(correction=>{
-   const otherId=correction.from_record===item.id?correction.to_record:correction.from_record
-   const other=(data.records||[]).find(record=>record.id===otherId)
-   const label=correction.relation==='correction'
-    ?(correction.to_record===item.id?'由此前的理解修正而来':'后来被新的理解修正')
-    :correction.relation==='ended'?'后来结束了':'后来重新开始'
-   return {key:correction.id,label,otherId,other,evidence:correction.evidence||[]}
-  })
-  const explanation=item.kind==='hypothesis'?'这是一条尚待证实的理解。证据分 '+(item.score??0)+' 表示它目前获得的支持程度，并不是概率。':item.kind==='activity'?'这是在你推进某项活动时留下的理解。':'这是从你的表达中整理出的'+kindLabel(item.kind)+'。'
-  const key='record-'+item.id
-  const evidence=item.evidence?.length
-   ?h('div',{className:'ex-quote-list'},item.evidence.map((proof,index)=>h('blockquote',{key:index,className:'ex-quote'},
-    h('p',null,proof.quote),
-    h('div',{className:'ex-quote-time'},h('span',null,judgmentLabel(proof.judgment)),' · ',h('time',null,fmtDateTime(proof.time))),
-    (proof.session||proof.message)&&h('details',{className:'ex-source-details'},h('summary',null,'来源标识'),h('span',null,'会话 '+proof.session+' · 消息 '+proof.message))
-   )))
-   :h('p',{className:'ex-inline-note'},'当前没有可显示的原话依据。')
-  const changes=related.map(change=>h('div',{key:change.key,className:'ex-change'},
-   h('span',{className:'ex-change-label'},change.label),
-   change.other
-    ?h('button',{type:'button',className:'ex-link-button',onClick:()=>onOpenRecord(change.otherId)},change.other.claim,h(Icon,{name:'right',size:14}))
-    :h('span',{className:'ex-inline-note'},'关联的记忆编号 #'+change.otherId),
-   change.evidence.length>0&&h('details',{className:'ex-source-details'},
-    h('summary',null,'查看这条变化的原话'),
-    h('div',{className:'ex-quote-list'},change.evidence.map((proof,index)=>h('blockquote',{key:proof.note+'-'+proof.start+'-'+index,className:'ex-quote'},h('p',null,proof.quote),h('time',{className:'ex-quote-time'},fmtDateTime(proof.time)))))
-   )
-  ))
-  const actions=h('div',{className:'ex-action-row'},
-   h('button',{type:'button',className:'ex-secondary-button',disabled:busy,onClick:()=>onArchive(item,!item.archived)},item.archived?'取消归档':'归档'),
-   pending===key
-    ?h('span',{className:'ex-confirm'},h('span',null,'原话仍会保留'),h('button',{type:'button',onClick:()=>setPending(null)},'取消'),h('button',{type:'button',className:'ex-danger-button',disabled:busy,onClick:()=>onDelete(item.id)},'确认删除'))
-    :h('button',{type:'button',className:'ex-danger-button',disabled:busy,onClick:()=>setPending(key)},'删除这条记忆')
-  )
-  return h('div',{className:'ex-detail-page'},
-   h(DetailNav,{onBack}),
-   h('article',{className:'ex-detail-card'},
-    h('div',{className:'ex-detail-meta'},
-     h('span',{className:'ex-tag'},kindLabel(item.kind)),
-     ...(item.topics||[]).map(topic=>h('span',{key:topic,className:'ex-tag'},topic)),
-     (item.valid_from||item.valid_to)&&h('span',{className:'ex-tag'},'时间 · '+(item.valid_from||'更早')+' 至 '+(item.valid_to||'现在')),
-     h('span',{className:'ex-inline-note'},fmtDate(item.lastEvidence||item.last_support))
-    ),
-    h('h1',{className:'ex-detail-title'},item.claim||'这条记忆已失效'),
-    h('p',{className:'ex-lead'},explanation),
-    h('section',{className:'ex-detail-section'},h('span',{className:'ex-section-label'},'你的原话'),evidence),
-    related.length>0&&h('section',{className:'ex-detail-section'},h('span',{className:'ex-section-label'},'认识的变化'),h('div',{className:'ex-change-list'},changes)),
-    actions
-   )
-  )
- }
- function ActivityDetail({activity,loading,error,busy,onBack,onRetry,onOpenActivity,onMore}) {
-  if(loading&&!activity) return h('div',{className:'ex-detail-page'},h(DetailNav,{onBack}),h(InlineLoading,{label:'正在读取活动历程…'}))
-  if(error&&!activity) return h('div',{className:'ex-detail-page'},h(DetailNav,{onBack}),h('div',{className:'ex-alert',role:'alert'},error,h('button',{type:'button',className:'ex-secondary-button',onClick:onRetry},'重试')))
-  if(!activity) return h('div',{className:'ex-detail-page'},h(DetailNav,{onBack}),h(Empty,{icon:'book',title:'没有找到这个活动',copy:'它可能不在当前档案中。'}))
-  const events=activity.events||[],latest=events[0],related=new Map()
-  for(const event of events) if(event.relatedTitle&&!related.has(event.related)) related.set(event.related,event)
-  return h('div',{className:'ex-detail-page'},h(DetailNav,{onBack}),h('article',{className:'ex-detail-card'},
-   h('div',{className:'ex-detail-meta'},h('span',{className:'ex-tag'},'活动'),latest&&h('span',{className:'ex-inline-note'},fmtDate(latest.time))),
-   h('h1',{className:'ex-detail-title'},activity.title),
-   latest&&h('p',{className:'ex-activity-progress',style:{marginTop:'16px'}},latest.progress),
-   latest?.question&&h('div',{className:'ex-activity-question'},h('span',{className:'ex-label'},'未解决的问题'),h('span',{className:'ex-question-text'},latest.question)),
-   related.size>0&&h('section',{className:'ex-detail-section'},h('span',{className:'ex-section-label'},'相关活动'),h('div',{className:'ex-change-list'},[...related.values()].map(event=>h('div',{key:event.related,className:'ex-change'},h('span',{className:'ex-change-label'},event.reason||'相关经历'),h('button',{type:'button',className:'ex-link-button',onClick:()=>onOpenActivity(event.related)},event.relatedTitle,h(Icon,{name:'right',size:14})))))),
-   h('section',{className:'ex-detail-section'},h('span',{className:'ex-section-label'},'活动历程'),
-    events.length?events.map((event,index)=>h('article',{key:event.note??index,className:'ex-activity-event'},h('div',{className:'ex-event-head'},h('h3',{className:'ex-event-progress'},event.progress),h('time',{className:'ex-inline-note'},fmtDate(event.time))),event.decision&&h('p',{className:'ex-event-detail'},'决定 · '+event.decision),event.question&&h('p',{className:'ex-event-detail'},'还在想 · '+event.question),event.quote&&h('p',{className:'ex-event-quote'},'“'+event.quote+'”'),event.file&&h('div',{className:'ex-file-row'},h('span',{className:'ex-tag'},'文件引用'),h('span',null,event.file),h('span',null,event.available?'当前可用':'需在来源工作区查看')))):h('p',{className:'ex-inline-note'},'这个活动还没有可显示的事件。'),
-    activity.before!=null&&h('button',{type:'button',className:'ex-more-button',disabled:busy,onClick:onMore},'查看更早的记录',h(Icon,{name:'right',size:14}))
-   )
-  ))
- }
- function Page() {
-  const [data,setData]=useState(null),[status,setStatus]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('')
-  const [nav,setNav]=useState('about'),[detailStack,setDetailStack]=useState([]),[detailData,setDetailData]=useState(null),[detailError,setDetailError]=useState(''),[detailBusy,setDetailBusy]=useState(false)
-  const [manageTab,setManageTab]=useState('records'),[search,setSearch]=useState(''),[profileName,setProfileName]=useState(''),[pending,setPending]=useState(null),[timelineLimit,setTimelineLimit]=useState(100)
-  const detail=detailStack.length?detailStack[detailStack.length-1]:null
-  async function fetchState() {
-   const snapshot=await api('space')
-   let memoryStatus=null
-   if(snapshot.profile) memoryStatus=(await api('memory-status',{profileId:snapshot.profile.id})).status??null
-   return {snapshot,memoryStatus}
-  }
-  async function reload() { const result=await fetchState();setData(result.snapshot);setStatus(result.memoryStatus) }
-  useEffect(()=>{let live=true;setBusy(true);fetchState().then(result=>{if(live){setData(result.snapshot);setStatus(result.memoryStatus)}}).catch(()=>{if(live)setError('无法加载个人空间。请稍后重试。')}).finally(()=>{if(live)setBusy(false)});return()=>{live=false}},[])
-  useEffect(()=>{let live=true;setDetailData(null);setDetailError('');if(!detail||!data?.profile)return
-   const profileId=data.profile.id
-   if(detail.type==='record') api('memory-read',{profileId,id:detail.id}).then(result=>{if(live)setDetailData(result.memory)}).catch(()=>{if(live)setDetailError('无法读取这条记忆。')})
-   if(detail.type==='activity') api('activity-read',{profileId,id:detail.id}).then(result=>{if(live)setDetailData(result.activity)}).catch(()=>{if(live)setDetailError('无法读取这个活动。')})
+ function DetailNav({onBack,label}) { return h('div',{className:'ex-detail-nav'},h('button',{type:'button',className:'ex-back',onClick:onBack},h(Icon,{name:'left',size:16}),'返回'),h('span',{className:'ex-inline-note'},label||'一起探索 · Explore Together')) }
+ function FileDetail({profileId,sessionId,path,data,onBack,onOpenFile,revision}) {
+  const [file,setFile]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[nonce,setNonce]=useState(0)
+  useEffect(()=>{
+   let live=true;setLoading(true);setError('')
+   api('file-read',{profileId,sessionId,path}).then(result=>{if(live){setFile(result.file||null);if(!result.file)setError('这个文件暂时无法读取。')}}).catch(err=>{if(live){setFile(null);setError(errorMessage(err))}}).finally(()=>{if(live)setLoading(false)})
    return()=>{live=false}
-  },[detail?.type,detail?.id,detail?.nonce,data?.profile?.id])
-  async function mutate(action,extra={}) {
-   if(busy)return false
-   setBusy(true);setError('')
-   try {
-    await api(action,{profileId:data?.profile?.id,...extra});await reload();setPending(null);return true
-   } catch {setError('操作没有完成，已有记忆保持不变。');return false} finally {setBusy(false)}
-  }
-  function go(section) {setNav(section);setDetailStack([]);setSearch('');setPending(null)}
-  function open(detailValue) {setPending(null);setDetailStack(stack=>[...stack,detailValue])}
-  function back() {setPending(null);setDetailStack(stack=>stack.slice(0,-1))}
-  function openRecord(id) {open({type:'record',id})}
-  function openActivity(id) {id&&open({type:'activity',id})}
-  async function archive(record,archived) {const done=await mutate('memory-archive',{id:record.id,archived});if(done)setDetailStack([])}
-  async function deleteRecord(id) {const done=await mutate('memory-delete',{id});if(done)setDetailStack([])}
-  async function deleteNote(id) {await mutate('delete',{id})}
-  async function createProfile() {const name=profileName.trim();if(!name)return;const done=await mutate('create',{name});if(done){setProfileName('');setNav('about');setDetailStack([])}}
-  async function moreNotes() {
-   const last=data.notes?.at(-1)?.id;if(!last)return
-   setBusy(true);setError('')
-   try {const page=await api('list',{profileId:data.profile.id,before:last});setData(current=>({...current,notes:[...current.notes,...page.notes],more:page.more}))} catch {setError('未能读取更早的原话。')} finally {setBusy(false)}
-  }
-  async function moreActivity() {
-   if(!detailData||detailData.before==null)return
-   setDetailBusy(true);setDetailError('')
-   try {const result=await api('activity-read',{profileId:data.profile.id,id:detail.id,before:detailData.before});if(result.activity)setDetailData({...result.activity,events:[...detailData.events,...result.activity.events]})} catch {setDetailError('未能读取更早的活动记录。')} finally {setDetailBusy(false)}
-  }
-  function retryDetail() {setDetailStack(stack=>{if(!stack.length)return stack;const copy=[...stack];copy[copy.length-1]={...copy[copy.length-1],nonce:(copy[copy.length-1].nonce||0)+1};return copy})}
-  if(!data) return h('section',{className:'ex-space','aria-label':'一起试试 · Try Together 个人空间'},h('style',null,css),error?h('div',{className:'ex-main'},h('div',{className:'ex-page'},h('div',{className:'ex-alert',role:'alert'},error,h('button',{type:'button',className:'ex-secondary-button',onClick:()=>{setError('');setBusy(true);reload().catch(()=>setError('无法加载个人空间。')).finally(()=>setBusy(false))}}, '重试')))):h(Loading,{label:'正在打开个人空间…'}))
-  if(!data.profile) return h('section',{className:'ex-space','aria-label':'一起试试 · Try Together 个人空间','aria-busy':busy},h('style',null,css),
-   h('aside',{className:'ex-rail'},h('div',{className:'ex-brand'},h('span',{className:'ex-brand-mark'},h(Icon,{name:'compass',size:25})),h('span',null,'一起试试 · Try Together'))),
-   h('div',{className:'ex-main'},h('div',{className:'ex-onboarding'},h('div',{className:'ex-onboarding-card'},h('span',{className:'ex-empty-icon'},h(Icon,{name:'compass',size:22})),h('h2',null,'建立你的个人空间'),h('p',null,'给这个空间一个代号，开始记录关于你的经历、兴趣和活动。记忆会在正常对话中逐渐积累。'),h('form',{onSubmit:event=>{event.preventDefault();createProfile()}},h('input',{value:profileName,onChange:event=>setProfileName(event.target.value),placeholder:'输入档案代号','aria-label':'档案代号',maxLength:64}),h('button',{type:'submit',className:'ex-primary-button',disabled:busy||!profileName.trim()},'新建档案')),error&&h('p',{className:'ex-alert',role:'alert',style:{marginTop:'12px',marginBottom:0}},error))))
+  },[profileId,sessionId,path,revision,nonce])
+  if(loading&&!file) return h('div',{className:'ex-detail-page'},h(DetailNav,{onBack}),h(InlineLoading,{label:'正在读取记忆文件…'}))
+  if(error||!file) return h('div',{className:'ex-detail-page'},h(DetailNav,{onBack}),h('div',{className:'ex-alert',role:'alert'},error||'这个文件暂时无法读取。',h('button',{type:'button',className:'ex-secondary-button',onClick:()=>setNonce(n=>n+1)},'重试')))
+  const invalid=file.invalidEvidenceRefs||[],activity=file.activity||null
+  return h('div',{className:'ex-detail-page'},h(DetailNav,{onBack,label:'记忆文件'}),
+   h('article',{className:'ex-detail-card'},
+    h('div',{className:'ex-detail-meta'},h('span',{className:'ex-tag'},kindLabel(file.kind)),file.archived&&h('span',{className:'ex-tag'},'已归档'),file.updated&&h('span',{className:'ex-inline-note'},'更新于 '+fmtDateTime(file.updated)),file.size!=null&&h('span',{className:'ex-inline-note'},fmtSize(file.size))),
+    h('h1',{className:'ex-detail-title'},file.name||(activity&&activity.activityTitle)||file.path),
+    h('p',{className:'ex-lead'},h('span',{className:'ex-inline-note',style:{marginRight:'8px'}},file.path),file.description||(activity?'':'')),
+    file.archived&&h('p',{className:'ex-inline-note',style:{marginTop:'12px'}},'这份文件在归档区中，不参与默认的索引与召回；这里可以显式查看。'),
+    invalid.length>0&&h('div',{className:'ex-warning',role:'alert',style:{marginTop:'15px'}},'这份记忆引用了已删除的原话（'+invalid.map(id=>'#'+id).join('、')+'），相关依据已失效、需复核。文件正文不会自动改写。'),
+    activity&&h('section',{className:'ex-detail-section'},h('span',{className:'ex-section-label'},'活动固定栏目'),h('div',{className:'ex-card'},h(ActivityFields,{activity,onOpenFile:onOpenFile}))),
+    h('section',{className:'ex-detail-section'},h('span',{className:'ex-section-label'},activity?'活动补充说明（只读 Markdown）':'文件正文（只读 Markdown）'),h('div',{className:'ex-markdown'},file.body!=null&&file.body!==''?file.body:(activity?'（没有补充说明）':'（正文为空）'))),
+    !activity&&h('section',{className:'ex-detail-section'},h('span',{className:'ex-section-label'},'依据与原话'),h(CitationList,{citations:file.citations||[]})),
+    h('section',{className:'ex-detail-section'},h('span',{className:'ex-section-label'},'链接与子文件'),h(LinkList,{links:file.links||[],onOpen:onOpenFile})),
+    h('section',{className:'ex-detail-section'},h('span',{className:'ex-section-label'},'这个文件的变更记录（只读审计）'),h(AuditList,{rows:file.audit||[]})),
+    h('p',{className:'ex-inline-note',style:{marginTop:'18px'}},'记忆文件由插件与模型工具维护，这里只能查看，不能直接编辑；也不提供恢复旧版本的操作。')
+   )
   )
-  const rootPage={about:'about',activities:'activities',timeline:'timeline',manage:'manage'}[nav]
+ }
+  function ManagePage({data,busy,error,onDismissError,notice,profileName,setProfileName,renameDrafts,onRenameDraft,onRename,onCreate,onSelect,onToggle,onView,onArchive,onDeleteFile,onDeleteEvidence,onMoreEvidence,pending,setPending,manageTab,setManageTab,onSearch}) {
+  const memory=data.memory||{},files=memory.files||[],evidence=memory.evidence||[],audit=memory.audit||[]
+  const active=files.filter(file=>!file.archived),archived=files.filter(file=>file.archived)
+  const profile=data.profile,enabled=!!data.enabled
+  const statusText=!enabled?'已关闭：不会在对话中注入或更新记忆，已有文件不会撤回。':'已开启：模型在当前对话中按需更新记忆，平时只加载自动生成的索引。'
+  function confirmButtons(key,yes,label) { return h('span',{className:'ex-confirm',role:'group','aria-label':'删除确认'},h('span',null,label),h('button',{type:'button',disabled:busy,onClick:()=>setPending(null)},'取消'),h('button',{type:'button',className:'ex-danger-button',disabled:busy,onClick:yes},'确认删除')) }
+  function fileRow(file) {
+   const key='file:'+file.path
+   const deleteLabel='删除'
+   const deleteWarning=file.kind==='root'?'将永久移除这份根文件，它不会自动重建，索引中该方向会显示“暂无记录”':file.isDirectory?'将删除这个目录及其下所有子文件':'将删除这份文件'
+   return h('article',{key:file.path,className:'ex-manage-row'+(file.isDirectory?' is-dir':'')},
+    h('div',{className:'ex-manage-copy'},
+     h('p',{className:'ex-manage-title'},file.isDirectory?h('span',null,h(Icon,{name:'folder',size:14}),' ',file.path):(file.name&&file.name!==file.path?h('span',null,file.name):h('span',null,file.path))),
+     !file.isDirectory&&file.path!==file.name&&h('p',{className:'ex-manage-desc'},file.path),
+     file.description&&h('p',{className:'ex-manage-desc'},file.description),
+     h('div',{className:'ex-manage-meta'},h('span',{className:'ex-tag'},kindLabel(file.kind)),file.updated&&h('span',null,'更新于 '+fmtDateTime(file.updated)),file.size!=null&&!file.isDirectory&&h('span',null,fmtSize(file.size)),file.archived&&h('span',{className:'ex-tag'},'已归档'),file.invalidEvidenceRefs>0&&h('span',{className:'ex-invalid-tag'},'依据需复核'))
+    ),
+    h('div',{className:'ex-manage-actions'},
+     !file.isDirectory&&h('button',{type:'button',className:'ex-link-button',onClick:()=>onView(file.path)},h(Icon,{name:'eye',size:14}),'查看'),
+     file.archivable&&h('button',{type:'button',disabled:busy,onClick:()=>onArchive(file.path,!file.archived)},file.archived?'取消归档':'归档'),
+     pending===key
+      ?h('span',{className:'ex-confirm',role:'group','aria-label':'删除确认'},h('span',null,deleteWarning+'；不会删除原话证据。'),h('button',{type:'button',disabled:busy,onClick:()=>setPending(null)},'取消'),h('button',{type:'button',className:'ex-danger-button',disabled:busy,onClick:()=>onDeleteFile(file.path)},'确认删除'))
+      :file.deletable&&h('button',{type:'button',className:'ex-danger-button',disabled:busy,onClick:()=>setPending(key)},deleteLabel)
+    )
+   )
+  }
+  const counts={files:active.filter(f=>!f.isDirectory).length,archived:archived.filter(f=>!f.isDirectory).length,evidence:evidence.length,audit:audit.length}
+  return h('div',{className:'ex-page'},h(Header,{title:'记忆管理',subtitle:'按档案开关、切换，查看、归档或删除记忆文件与原话依据。',onSearch}),
+   h('div',{className:'ex-control-card'},h('div',{className:'ex-control-copy'},h('b',null,profile.name),h('p',{role:'status'},statusText)),
+    h('button',{type:'button',className:'ex-switch',role:'switch','aria-checked':enabled,'aria-label':'个人记忆',disabled:busy,onClick:onToggle},h('span',{className:'ex-switch-track'+(enabled?' is-on':''),'aria-hidden':'true'},h('span',{className:'ex-switch-dot'})),h('span',null,enabled?'已开启':'已关闭'))
+   ),
+   h('details',{className:'ex-profile-settings',open:true},h('summary',null,'档案设置 · '+data.profiles.length+' 个档案'),
+    h('div',{className:'ex-profile-body'},h('form',{className:'ex-profile-form',onSubmit:event=>{event.preventDefault();onCreate()}},h('input',{value:profileName,onChange:event=>setProfileName(event.target.value),placeholder:'输入档案名称','aria-label':'新档案名称',maxLength:64}),h('button',{type:'submit',className:'ex-secondary-button',disabled:busy||!profileName.trim()},'新建档案')),
+     data.profiles.map(item=>{
+      const draft=renameDrafts[item.id]!==undefined?renameDrafts[item.id]:item.name
+      const isDefault=item.id===data.current?.id,isBound=item.id===data.bound?.id
+      return h('div',{key:item.id,className:'ex-profile-row'},
+       h('form',{className:'ex-profile-rename',onSubmit:event=>{event.preventDefault();onRename(item.id,draft)}},
+        h('input',{value:draft,onChange:event=>onRenameDraft(item.id,event.target.value),placeholder:'输入档案名称','aria-label':'修改档案「'+item.name+'」的名称',autoComplete:'off',disabled:busy}),
+        h('button',{type:'submit',className:'ex-secondary-button',disabled:busy},'保存名称')
+       ),
+       (isDefault||isBound||!item.since)&&h('div',{className:'ex-profile-info'},isDefault&&h('span',{className:'ex-badge'},'默认'),isBound&&h('span',{className:'ex-badge'},'本会话'),!item.since&&h('span',{className:'ex-badge'},'已关闭')),
+       !isDefault&&h('button',{type:'button',className:'ex-secondary-button',disabled:busy,onClick:()=>onSelect(item.id)},'设为默认')
+      )
+     }),
+     h('p',{className:'ex-inline-note'},'档案名称只用于展示和识别：保存名称不会移动记忆文件，也不会改变档案目录或会话绑定。每个档案有独立的一组记忆文件。切换默认档案只影响新会话；当前会话仍使用首次绑定时确定的档案。')
+    )
+   ),
+   error&&h('div',{className:'ex-alert',role:'alert',style:{marginTop:'14px'}},error,h('button',{type:'button',className:'ex-secondary-button',onClick:()=>onDismissError&&onDismissError()},'知道了')),
+   notice&&h('div',{className:'ex-notice',role:'status',style:{marginTop:'14px'}},notice),
+   h('div',{className:'ex-tabs',role:'tablist','aria-label':'记忆管理分类'},[['files','文件 · '+counts.files],['archive','已归档 · '+counts.archived],['evidence','原话依据 · '+counts.evidence],['audit','操作审计 · '+counts.audit]].map(([id,label])=>h('button',{key:id,type:'button',role:'tab','aria-selected':manageTab===id,className:'ex-tab'+(manageTab===id?' is-active':''),onClick:()=>{setPending(null);setManageTab(id)}},label))),
+   manageTab==='files'&&h('div',{role:'tabpanel',className:'ex-manage-list'},active.length?active.map(fileRow):h(Empty,{icon:'file',title:'还没有活动记忆文件',copy:'关闭开关不影响已有文件；开启后，模型会在当前对话中按需更新九类主题文件。'})),
+   manageTab==='archive'&&h('div',{role:'tabpanel',className:'ex-manage-list'},archived.length?archived.map(fileRow):h(Empty,{icon:'archive',title:'没有归档的文件',copy:'归档的文件会移到 .archive 中，不参与自动索引与默认召回；可在“搜索”中显式查找。'})),
+   manageTab==='evidence'&&h('div',{role:'tabpanel',className:'ex-manage-list'},evidence.length?evidence.map(item=>{
+    const key='evidence:'+item.id
+    const refs=item.referencedBy||[]
+    return h('article',{key:item.id,className:'ex-manage-row'},
+     h('div',{className:'ex-manage-copy'},h('p',{className:'ex-manage-title'},'“'+item.quote+'”'),h('div',{className:'ex-manage-meta'},h('span',{className:'ex-tag'},'原话 #'+item.id),item.time&&h('span',null,fmtDateTime(item.time)),h('span',null,refs.length?'被 '+refs.length+' 份文件引用':'当前没有文件引用')),refs.length>0&&h('p',{className:'ex-manage-desc'},'引用它的文件：'+refs.join('、'))),
+     h('div',{className:'ex-manage-actions'},pending===key
+      ?h('span',{className:'ex-confirm',role:'group','aria-label':'删除确认'},h('span',null,'删除后无法恢复；引用它的文件会标记为需复核'),h('button',{type:'button',disabled:busy,onClick:()=>setPending(null)},'取消'),h('button',{type:'button',className:'ex-danger-button',disabled:busy,onClick:()=>onDeleteEvidence(item.id)},'确认删除'))
+      :h('button',{type:'button',className:'ex-danger-button',disabled:busy,onClick:()=>setPending(key)},'删除原话'))
+    )
+   }):h(Empty,{icon:'book',title:'还没有保存的原话证据',copy:'只有模型显式调用记忆工具时，当前用户消息里的原话才会写入证据账本。'}),memory.moreEvidence&&h('button',{type:'button',className:'ex-more-button',disabled:busy,onClick:onMoreEvidence},'加载更早的原话',h(Icon,{name:'right',size:14}))),
+   manageTab==='audit'&&h('div',{role:'tabpanel',className:'ex-manage-list'},audit.length?h('div',null,h('p',{className:'ex-inline-note',style:{marginBottom:'6px'}},'审计只用于追溯“何时、基于哪条原话、改了哪个文件”；不保存可恢复的全文快照，也没有恢复旧版本的操作。'),audit.map((row,index)=>h('div',{key:'op'+(row.id!=null?row.id:index),className:'ex-audit-row'},h('div',{className:'ex-audit-head'},h('span',{className:'ex-tag'},actionLabel(row.action)),row.path&&h('span',null,row.path),row.time&&h('time',{className:'ex-inline-note'},fmtDateTime(row.time))),h('div',{className:'ex-audit-body'},row.beforeSha||row.afterSha?h('span',null,'版本 '+(row.beforeSha?String(row.beforeSha).slice(0,8)+' → ':'')+(row.afterSha?String(row.afterSha).slice(0,8):'（无）')+' '):null,row.evidenceIds&&row.evidenceIds.length>0&&h('span',null,'· 原话 '+row.evidenceIds.map(id=>'#'+id).join('、')+' '),row.activityId&&h('span',null,'· 活动 '+row.activityId+(row.eventId?' / '+row.eventId:'')+' '),row.detail&&h('span',null,'· '+(typeof row.detail==='string'?row.detail:JSON.stringify(row.detail))))))):h(Empty,{icon:'clock',title:'还没有操作审计',copy:'记忆文件的新建、改写、移动、归档与删除都会留下审计记录。'}))
+  )
+ }
+ function Page({useSessions}) {
+  const sessionId=typeof useSessions==='function'?useSessions(selectMainSessionId):undefined
+  const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+  const [nav,setNav]=useState('about'),[stack,setStack]=useState([]),[manageTab,setManageTab]=useState('files'),[search,setSearch]=useState(''),[profileName,setProfileName]=useState(''),[renameDrafts,setRenameDrafts]=useState({}),[pending,setPending]=useState(null),[revision,setRevision]=useState(0)
+  const detail=stack.length?stack[stack.length-1]:null
+  async function loadSpace() { const snapshot=await api('space',{sessionId}); setData(snapshot); setRenameDrafts(profileDrafts(snapshot)); setRevision(value=>value+1); return snapshot }
+  useEffect(()=>{
+   let live=true
+   setData(null);setBusy(true);setError('');setNotice('');setPending(null);setStack([]);setRenameDrafts({})
+   api('space',{sessionId}).then(snapshot=>{if(live){setData(snapshot);setRenameDrafts(profileDrafts(snapshot));setRevision(value=>value+1)}}).catch(()=>{if(live)setError('无法加载个人空间，请稍后重试。')}).finally(()=>{if(live)setBusy(false)})
+   return()=>{live=false}
+  },[sessionId])
+  function go(section) {setNav(section);setStack([]);setSearch('');setPending(null);setNotice('');setError('')}
+  function open(detailValue) {setPending(null);setNotice('');setError('');setStack(items=>[...items,detailValue])}
+  function back() {setPending(null);setStack(items=>items.slice(0,-1))}
+  function openFile(path) {if(path)open({type:'file',path})}
+  function openSearch() {open({type:'search'});setSearch('')}
+  async function mutate(action,extra={},after,errorText) {
+   if(busy)return false
+   setBusy(true);setError('');setNotice('')
+   try {
+    const result=await api(action,{sessionId,...extra})
+    const snapshot=await loadSpace()
+    setPending(null)
+    if(typeof after==='function')after(result,snapshot)
+    try { window.dispatchEvent(new Event('explore-together-profile-change')) } catch {}
+    return true
+   } catch(err) {setError(errorText||errorMessage(err));return false} finally {setBusy(false)}
+  }
+  async function createProfile() {const name=profileName.trim();if(!name)return;await mutate('create',{name},(_,snapshot)=>{setProfileName('');setNav('about');setStack([]);setManageTab('files');setNotice('已创建档案「'+name+'」，并初始化 MEMORY.md 与九份主题文件。')})}
+  async function selectProfile(id) {await mutate('select',{id},(_,snapshot)=>{const item=snapshot.profiles.find(p=>p.id===id);setNotice('已将「'+(item?item.name:'档案')+'」设为默认档案；只影响新会话。')})}
+  async function saveProfileName(id,rawName) {const checked=validateProfileName(rawName);if(checked.error){setError(checked.error);setNotice('');return false}return await mutate('rename',{id,name:checked.name},(_,snapshot)=>{const item=(snapshot.profiles||[]).find(p=>p.id===id);const saved=item?item.name:checked.name;setNotice('已保存档案名称「'+saved+'」；记忆文件目录和会话绑定保持不变。')},'档案名称没有保存成功：请确认档案仍然存在，且名称不超过 64 个字符、不含控制字符，然后重试。')}
+  function setRenameDraft(id,value) {setRenameDrafts(drafts=>({...drafts,[id]:value}))}
+  async function toggle(profileId) {const turningOn=!data.enabled;await mutate(turningOn?'on':'off',{id:profileId},(_,snapshot)=>{setNotice(snapshot.enabled?'记忆已开启：模型会在当前对话中按需更新记忆。':'记忆已关闭：不会在对话中注入或更新记忆，已有文件不会撤回。')})}
+  async function archiveFile(path,archived) {await mutate('memory-archive',{path,archived},(_,snapshot)=>{setNotice((archived?'已归档 ':'已取消归档 ')+path+'。'+(archived?'归档后不参与自动索引与默认召回；可在“搜索”中显式查找。':''));if(archived)setStack(items=>items.filter(item=>!(item.type==='file'&&item.path===path)))})}
+  async function deleteFile(path) {await mutate('memory-delete',{path},(result,snapshot)=>{const removed=(result&&result.deleted)||[];setNotice('已处理 '+path+(removed.length>1?'（连同子项共 '+removed.length+' 项）':'')+'；原话证据仍保留在档案中。');setStack(items=>items.filter(item=>!(item.type==='file'&&(item.path===path||String(item.path).startsWith(path.replace(/\/+$/,'')+'/')))))})}
+  async function deleteEvidence(id) {await mutate('evidence-delete',{id},(result,snapshot)=>{const paths=(result&&(result.invalidPaths||result.paths))||[];setNotice('已删除原话 #'+id+(paths.length?'；以下文件需复核：'+paths.join('、'):'；没有文件引用这条原话。'))})}
+  async function moreEvidence() {const last=data.memory?.evidence?.at(-1)?.id;if(last==null)return;setBusy(true);setError('');setNotice('');try{const page=await api('evidence',{sessionId,before:last});setData(current=>({...current,memory:{...current.memory,evidence:[...(current.memory.evidence||[]),...(page.evidence||[])],moreEvidence:!!page.more}}))}catch(err){setError(errorMessage(err))}finally{setBusy(false)}}
+  if(!data) return h('section',{className:'ex-space','aria-label':'一起探索 · Explore Together 个人空间'},h('style',null,css),error?h('div',{className:'ex-main'},h('div',{className:'ex-page'},h('div',{className:'ex-alert',role:'alert'},error,h('button',{type:'button',className:'ex-secondary-button',onClick:()=>{setError('');setBusy(true);api('space',{sessionId}).then(snapshot=>{setData(snapshot);setRenameDrafts(profileDrafts(snapshot));setRevision(value=>value+1)}).catch(()=>setError('无法加载个人空间，请稍后重试。')).finally(()=>setBusy(false))}},'重试')))):h(Loading,{label:'正在打开个人空间…'}))
+  if(!data.profile) return h('section',{className:'ex-space','aria-label':'一起探索 · Explore Together 个人空间','aria-busy':busy},h('style',null,css),
+   h('aside',{className:'ex-rail'},h('div',{className:'ex-brand'},h('span',{className:'ex-brand-mark'},h(Icon,{name:'compass',size:25})),h('span',null,'一起探索 · Explore Together'))),
+   h('div',{className:'ex-main'},h('div',{className:'ex-onboarding'},h('div',{className:'ex-onboarding-card'},h('span',{className:'ex-empty-icon'},h(Icon,{name:'compass',size:22})),h('h2',null,'创建档案'),h('p',null,'还没有可用的档案。给这个档案起个名称，开始记录关于你的经历、兴趣和活动。九类主题记忆文件会保存在这个档案自己的目录中，模型在当前对话中按需更新。'),h('form',{onSubmit:event=>{event.preventDefault();createProfile()}},h('input',{value:profileName,onChange:event=>setProfileName(event.target.value),placeholder:'输入档案名称','aria-label':'新档案名称',maxLength:64}),h('button',{type:'submit',className:'ex-primary-button',disabled:busy||!profileName.trim()},'新建档案')),error&&h('p',{className:'ex-alert',role:'alert',style:{marginTop:'12px',marginBottom:0}},error))))
+  )
   let content
   if(detail) {
-   if(detail.type==='record') content=h(RecordDetail,{record:detail,detailData:detailData?.id===detail.id?detailData:null,data,loading:!!data.profile&&detailData?.id!==detail.id&&!detailError,error:detailError,onBack:back,onRetry:retryDetail,onOpenRecord:openRecord,onArchive:archive,onDelete:deleteRecord,pending,setPending,busy})
-   else if(detail.type==='activity') content=h(ActivityDetail,{activity:detailData?.id===detail.id?detailData:null,loading:!!data.profile&&detailData?.id!==detail.id&&!detailError,error:detailError,busy:detailBusy,onBack:back,onRetry:retryDetail,onOpenActivity:openActivity,onMore:moreActivity})
-   else if(detail.type==='topic') {const topic=detail.topic,list=recordsForTopic(data,topic);content=h('div',{className:'ex-detail-page'},h(DetailNav,{onBack:back,label:topic}),h('h1',{className:'ex-detail-title'},topic),h('p',{className:'ex-lead'},list.length?'从已有记忆中看到的'+topic+'。点击任意一条，可以查看原话和判断依据。':'这个维度还没有可显示的记忆。'),list.length>0&&h('div',{className:'ex-record-list',style:{marginTop:'24px'}},list.map(record=>h(RecordLine,{key:record.id,record,onOpen:openRecord}))))}
-   else if(detail.type==='portrait') {const list=portraitRecords(data.records||[]);content=h('div',{className:'ex-detail-page'},h(DetailNav,{onBack:back,label:'记忆中的概览'}),h('h1',{className:'ex-detail-title'},'概览引用了哪些记忆'),h('p',{className:'ex-lead'},'首页把下面这些覆盖不同方面的整理结果放在一起，没有另外生成一段判断。展开任意一条，可以回看原始表达和判断依据。'),h('div',{className:'ex-record-list',style:{marginTop:'24px'}},list.map(record=>h(RecordLine,{key:record.id,record,onOpen:openRecord}))))}
-   else if(detail.type==='search') content=h(SearchPage,{profileId:data.profile.id,query:search,setQuery:setSearch,openRecord,openActivity})
-  } else if(nav==='about') content=h(AboutPage,{data,openTopic:topic=>open({type:'topic',topic}),openRecord,openDetail:open,onTimeline:()=>go('timeline')})
-  else if(nav==='activities') content=h(ActivitiesPage,{data,openActivity:openActivity,onSearch:()=>open({type:'search'})})
-  else if(nav==='timeline') content=h(TimelinePage,{data,openRecord,openActivity,limit:timelineLimit,more:()=>setTimelineLimit(value=>value+100),onSearch:()=>open({type:'search'})})
-  else content=h(ManagePage,{data,status,busy,error,profileName,setProfileName,onCreate:createProfile,onSelect:id=>mutate('select',{id}),onToggle:()=>mutate(data.enabled?'off':'on',{id:data.profile.id}),onRecord:openRecord,onArchive:archive,onDeleteRecord:deleteRecord,onDeleteNote:deleteNote,onMoreNotes:moreNotes,pending,setPending,manageTab,setManageTab:tab=>{if(tab==='search'){setManageTab('records');setDetailStack([{type:'search'}]);setSearch('')}else setManageTab(tab)}})
-  return h('section',{className:'ex-space','aria-label':'一起试试 · Try Together 个人空间','aria-busy':busy},h('style',null,css),
-   h('aside',{className:'ex-rail'},h('div',{className:'ex-brand'},h('span',{className:'ex-brand-mark'},h(Icon,{name:'compass',size:25})),h('span',null,'一起试试 · Try Together')),h('div',{className:'ex-identity'},h('span',{className:'ex-avatar'},(data.profile.name||'我').trim().slice(0,1)),h('div',{className:'ex-id-copy'},h('span',{className:'ex-id-name'},data.profile.name),h('span',{className:'ex-presence'+(data.enabled?'':' is-off')},data.enabled?'记忆已开启':'记忆已关闭'))),h('nav',{className:'ex-nav','aria-label':'个人空间导航'},NAV.map(([id,label,icon])=>h('button',{key:id,type:'button',className:'ex-nav-item'+(!detail&&nav===id?' is-active':''),'aria-current':!detail&&nav===id?'page':undefined,onClick:()=>go(id)},h(Icon,{name:icon,size:18}),h('span',null,label)))),h('p',{className:'ex-rail-note'},'这里只显示当前档案。切换档案请前往记忆管理。')),
-   h('main',{className:'ex-main'},error&&h('div',{className:'ex-page',style:{paddingBottom:0}},h('div',{className:'ex-alert',role:'alert'},error,h('button',{type:'button',className:'ex-secondary-button',onClick:()=>setError('')},'知道了'))),content)
+   if(detail.type==='file') content=h(FileDetail,{profileId:data.profile.id,sessionId,path:detail.path,data,onBack:back,onOpenFile:openFile,revision})
+   else if(detail.type==='search') content=h(SearchPage,{profileId:data.profile.id,sessionId,query:search,setQuery:setSearch,openFile})
+  } else if(nav==='about') content=h(AboutPage,{data,openFile,openSearch,onTimeline:()=>go('timeline')})
+  else if(nav==='activities') content=h(ActivitiesPage,{data,openFile,openSearch})
+  else if(nav==='timeline') content=h(TimelinePage,{data,openFile,openSearch})
+  else content=h(ManagePage,{data,busy,error,onDismissError:()=>setError(''),notice,profileName,setProfileName,renameDrafts,onRenameDraft:setRenameDraft,onRename:saveProfileName,onCreate:createProfile,onSelect:selectProfile,onToggle:()=>toggle(data.profile.id),onView:openFile,onArchive:archiveFile,onDeleteFile:deleteFile,onDeleteEvidence:deleteEvidence,onMoreEvidence:moreEvidence,pending,setPending,manageTab,setManageTab,onSearch:openSearch})
+  return h('section',{className:'ex-space','aria-label':'一起探索 · Explore Together 个人空间','aria-busy':busy},h('style',null,css),
+   h('aside',{className:'ex-rail'},h('div',{className:'ex-brand'},h('span',{className:'ex-brand-mark'},h(Icon,{name:'compass',size:25})),h('span',null,'一起探索 · Explore Together')),h('div',{className:'ex-identity'},h('span',{className:'ex-avatar'},(data.profile.name||'我').trim().slice(0,1)),h('div',{className:'ex-id-copy'},h('span',{className:'ex-id-name'},data.profile.name),h('span',{className:'ex-presence'+(data.enabled?'':' is-off')},data.enabled?'记忆已开启':'记忆已关闭'))),h('nav',{className:'ex-nav','aria-label':'个人空间导航'},NAV.map(([id,label,icon])=>h('button',{key:id,type:'button',className:'ex-nav-item'+(!detail&&nav===id?' is-active':''),'aria-current':!detail&&nav===id?'page':undefined,onClick:()=>go(id)},h(Icon,{name:icon,size:18}),h('span',null,label)))),h('p',{className:'ex-rail-note'},sessionId?(data.bound?'这里显示当前会话绑定的档案。切换档案请前往记忆管理。':'当前会话尚未绑定档案，这里暂时显示默认档案；会话首次使用记忆时会固定到该档案。'):'未识别到当前会话，这里显示的是默认档案；默认档案影响新会话。')),
+   h('main',{className:'ex-main'},!detail&&nav!=='manage'&&error&&h('div',{className:'ex-page',style:{paddingBottom:0}},h('div',{className:'ex-alert',role:'alert'},error,h('button',{type:'button',className:'ex-secondary-button',onClick:()=>setError('')},'知道了'))),content)
   )
  }
  function Owner({sessionId,useSessionStatus}) {
@@ -372,19 +436,20 @@ window.__ModuleLoader__.load({ id:'dsh-explore', factory(require) {
    async function refresh(){
     const n=++seq
     try {
-     const r=await fetch('/explore/settings',{method:'POST',headers:{'X-Explore-Settings':'1','Content-Type':'application/json'},body:JSON.stringify({action:'owner',sessionId})})
+     const r=await fetch('/explore-together/settings',{method:'POST',headers:{'X-Explore-Together-Settings':'1','Content-Type':'application/json'},body:JSON.stringify({action:'owner',sessionId})})
+     if(!r.ok) throw Error('owner request failed')
      const {bound}=await r.json()
-     if(n===seq)setOwner(bound)
+     if(n===seq)setOwner(bound||null)
     } catch { if(n===seq)setOwner(null) }
    }
    setOwner(null);refresh()
-   window.addEventListener('explore-profile-change',refresh)
-   return ()=>{seq++;window.removeEventListener('explore-profile-change',refresh)}
+   window.addEventListener('explore-together-profile-change',refresh)
+   return ()=>{seq++;window.removeEventListener('explore-together-profile-change',refresh)}
   },[sessionId,running])
-  return owner?h('span',{style:{...muted,maxWidth:150,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'},title:'此会话固定使用 '+owner.name},owner.name,owner.since?'':' · 记忆已关'):null
+  return owner?h('span',{style:{fontSize:13,color:'var(--dsw-alias-label-secondary)',lineHeight:1.6,maxWidth:180,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'},title:'此会话固定使用「'+owner.name+'」· '+(owner.since?'记忆已开启':'记忆已关闭')},owner.name,owner.since?'':' · 记忆已关'):null
  }
  return {inject:['slots'],apply(ctx){
   const slot='conversation.session.header.actions'
-  ctx.effect(()=>ctx.slots.inject(slot,()=>ctx.slots.register({name:slot,id:'explore-owner'},Owner)))
-  ctx.slots.inject('settings.section',()=>ctx.slots.register({name:'settings.section',id:'explore-memory',order:15,label:()=> '一起试试 · Try Together'},Page))}}
+  ctx.effect(()=>ctx.slots.inject(slot,()=>ctx.slots.register({name:slot,id:'explore-together-owner'},Owner)))
+  ctx.slots.inject('settings.section',()=>ctx.slots.register({name:'settings.section',id:'explore-together-memory',order:15,label:()=> '一起探索 · Explore Together'},Page))}}
 }})

@@ -8,7 +8,7 @@ import { once } from 'node:events'
 import { apply } from './index.mjs'
 
 test('authenticated settings supports desktop forwarding and rejects cross-site writes', async t => {
-  const root = mkdtempSync(join(tmpdir(), 'explore-http-'))
+  const root = mkdtempSync(join(tmpdir(), 'explore-together-http-'))
   const old = process.env.DSH_HOME
   process.env.DSH_HOME = root
   let route, dispose
@@ -25,19 +25,27 @@ test('authenticated settings supports desktop forwarding and rejects cross-site 
   assert.equal(route.auth,'required')
   server.listen(0,'127.0.0.1');await once(server,'listening')
   const url = 'http://127.0.0.1:'+server.address().port
-  const post = (body,headers={}) => fetch(url+'/explore/settings',{method:'POST',headers:{'Content-Type':'application/json','X-Explore-Settings':'1',...headers},body:JSON.stringify(body)})
+  const post = (body,headers={}) => fetch(url+'/explore-together/settings',{method:'POST',headers:{'Content-Type':'application/json','X-Explore-Together-Settings':'1',...headers},body:JSON.stringify(body)})
   let res = await post({action:'list'})
   assert.equal(res.status,200,'desktop forwarded request has no browser origin headers')
-  assert.deepEqual((await res.json()).profiles,[])
+  let body = await res.json()
+  // apply() provisions the enabled default profile on first activation.
+  assert.equal(body.profile.name,'我的记忆')
+  assert.equal(body.current.name,'我的记忆')
+  assert.equal(body.enabled,true)
+  assert.deepEqual(body.profiles.map(profile=>profile.name),['我的记忆'])
   res = await post({action:'create',name:'test-profile'})
   assert.equal(res.status,200)
-  assert.equal((await res.json()).profiles[0].name,'test-profile')
+  body = await res.json()
+  assert.equal(body.profile.name,'test-profile')
+  assert.deepEqual(body.profiles.map(profile=>profile.name),['我的记忆','test-profile'])
   res = await post({action:'list'},{origin:url,'sec-fetch-site':'same-origin'})
   assert.equal(res.status,200)
-  for(const headers of [{origin:'https://evil.example'},{'sec-fetch-site':'cross-site'},{origin:'null'},{'X-Explore-Settings':''}]) {
+  for(const headers of [{origin:'https://evil.example'},{'sec-fetch-site':'cross-site'},{origin:'null'},{'X-Explore-Together-Settings':''}]) {
     res = await post({action:'create',name:'blocked'},headers)
     assert.equal(res.status,403)
   }
   res = await post({action:'list'})
-  assert.equal((await res.json()).profiles.length,1)
+  body = await res.json()
+  assert.deepEqual(body.profiles.map(profile=>profile.name),['我的记忆','test-profile'])
 })

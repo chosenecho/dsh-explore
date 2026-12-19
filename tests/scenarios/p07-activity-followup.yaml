@@ -1,19 +1,57 @@
-id: explore-activity-followup-tools
-title: 用户明确提出接续活动时可搜索并读取活动进展
-plugins: [explore]
-covers: [A03, A04]
-preset: 一起试试 · Try Together
+id: explore-together-activity-followup-tools
+title: 官方标准模式注入后，显式记录结构化活动进展，并在新会话按词法检索和文件链接接续
+plugins: [explore-together]
+covers: [A03, A04, A10]
+explore_together_profile: 河岸观察员
+allowed_tools: [explore_together_recall, explore_together_remember, explore_together_memory]
 steps:
-  - say: 我想接着上次那个活动做。先找一下之前的进展和还没解决的问题。
+  - say: 请记下：我今天沿河拍到两只白鹭，水位比上周高，我还不确定它们是不是固定在这里活动。
     script:
-      - {tool: activity_search, args: {query: 上次活动}}
+      - tool: explore_together_remember
+        args:
+          evidence:
+            - {quote: 我今天沿河拍到两只白鹭，水位比上周高}
+          activity:
+            title: 河边观察白鹭
+            progress: 今天沿河拍到两只白鹭，水位比上周高
+            question: 白鹭是不是固定在这里活动
     expect:
-      offered: [activity_search, activity_read]
+      offered: [explore_together_recall, explore_together_remember, explore_together_memory]
       tools:
-        - {name: activity_search, args: {query: 上次活动}}
-  - say: 读取编号 1 的活动详情，告诉我最近做到了哪一步。
+        - name: explore_together_remember
+          args: {activity: {title: 河边观察白鹭}}
+          result_contains: ['"ok":true', '"title":"河边观察白鹭"', '"path":"activities/']
+  - do:
+      - {new_session: true}
+  - say: 继续我上次在河边观察白鹭的活动。请搜索相关活动，再打开文件，只根据记录告诉我最近进展和还没解决的问题。
     script:
-      - {tool: activity_read, args: {id: 1}}
+      - {tool: explore_together_recall, args: {query: 白鹭}}
+      - {tool: explore_together_recall, args: {path: "$last.hits.0.path"}}
     expect:
       tools:
-        - {name: activity_read, args: {id: 1}}
+        - {name: explore_together_recall, args: {query: 白鹭}, result_contains: ['"ok":true', 'activities/', '河边观察白鹭']}
+        - {name: explore_together_recall, result_contains: ['"ok":true', '今天沿河拍到两只白鹭，水位比上周高', '白鹭是不是固定在这里活动']}
+      offered: [explore_together_recall, explore_together_remember, explore_together_memory]
+  - do:
+      - {click: {role: button, name: 账号菜单}}
+      - {wait: 300}
+      - {click: {role: menuitem, name: 设置, exact: false}}
+      - {wait: 500}
+      - {click: {role: button, name: 一起探索 · Explore Together}}
+      - {wait: 900}
+      - {click: {role: button, name: 我的活动}}
+      - {wait: 700}
+    expect:
+      ui:
+        - {role: heading, name: 我的活动}
+        - {text: 河边观察白鹭, exact: false}
+        - {text: 今天沿河拍到两只白鹭，水位比上周高, exact: false}
+        - {text: 白鹭是不是固定在这里活动, exact: false}
+  - do:
+      - {click: {role: button, name: 查看活动记录文件}}
+      - {wait: 900}
+    expect:
+      ui:
+        - {role: heading, name: 河边观察白鹭}
+        - {text: 今天沿河拍到两只白鹭，水位比上周高, exact: false}
+        - {text: 白鹭是不是固定在这里活动, exact: false}

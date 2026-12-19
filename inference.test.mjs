@@ -9,7 +9,7 @@ import { connect } from './store.mjs'
 import { candidates, update, instruction } from './inference.mjs'
 
 function fixture(t) {
-  const home = mkdtempSync(join(tmpdir(),'explore-'))
+  const home = mkdtempSync(join(tmpdir(),'explore-together-'))
   process.env.DSH_HOME = home
   const db = connect({on(_,dispose){ t.after(()=>{dispose();rmSync(home,{recursive:true})}) }})
   createProfile(db,'fixture')

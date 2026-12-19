@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { apply } from './index.mjs'
 
 test('settings activate with default and configured Harness homes', t => {
-  const root = mkdtempSync(join(tmpdir(), 'explore-settings-'))
+  const root = mkdtempSync(join(tmpdir(), 'explore-together-settings-'))
   const original = { ...process.env }
   t.after(() => {
     for (const key of ['HOME','USERPROFILE','DSH_HOME']) {
@@ -24,8 +24,8 @@ test('settings activate with default and configured Harness homes', t => {
     try {
       apply({ on: (_, fn) => { dispose = fn }, effect: fn => fn(),
         webServer: { register: value => { route = value } } })
-      assert.equal(route.path, '/explore/settings')
-      assert.ok(existsSync(join(home?.trim() || join(root, '.dsh'), 'explore', 'profiles.sqlite')))
+      assert.equal(route.path, '/explore-together/settings')
+      assert.ok(existsSync(join(home?.trim() || join(root, '.dsh'), 'explore-together', 'profiles.sqlite')))
     } finally { dispose?.() }
   }
 })

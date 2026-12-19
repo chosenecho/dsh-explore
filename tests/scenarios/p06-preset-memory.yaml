@@ -1,18 +1,74 @@
-id: explore-preset-memory-tools
-title: 选择「一起试试」预设后，记忆与活动工具可用，普通聊天不强行调用
-plugins: [explore]
-covers: [A01]
-preset: 一起试试 · Try Together
+id: official-standard-memory-tools
+title: 官方标准模式自动注入三个记忆工具；默认档案直接可用，显式写入可读回，设置页可改名
+plugins: [explore-together]
+covers: [A01, A02]
 steps:
   - say: 你好，我最近想试试写歌，还没想好从哪开始。
     expect:
-      system_counts: {"你是「一起试试」的智能伙伴": 1, "You are a coding agent": 0}
-      offered: [explore_memory, explore_note, explore_read, activity_search, activity_read]
-  - say: 查一下我以前提过的跟写歌有关的记录。
+      system_counts: {"You are a coding agent": 1, "你是「一起探索」的智能伙伴": 0}
+      offered: [explore_together_recall, explore_together_remember, explore_together_memory]
+      no_tools: true
+  - say: 请记住：我喜欢摄影，最近开始每天拍街景。
     script:
-      - {tool: explore_memory, args: {action: search, query: 写歌}}
+      - {tool: explore_together_recall, args: {path: interests.md}}
+      - tool: explore_together_remember
+        args:
+          evidence:
+            - {quote: 我喜欢摄影，最近开始每天拍街景。}
+          changes:
+            - mode: replace
+              path: interests.md
+              baseVersion: "$last.version"
+              content: |
+                ---
+                name: 兴趣与欲望
+                description: 喜欢摄影，最近开始每天拍街景。
+                ---
+
+                ## 当前认识
+
+                很可能对摄影有持续兴趣，最近开始每天拍街景。
+
+                ## 依据
+
+                - 用户说“我喜欢摄影，最近开始每天拍街景。”[原话 #新1](explore-together-evidence:new:1)
+    expect:
+      offered: [explore_together_recall, explore_together_remember, explore_together_memory]
+      tools:
+        - {name: explore_together_recall, args: {path: interests.md}}
+        - {name: explore_together_remember, result_contains: ['"ok":true', '喜欢摄影', '最近开始每天拍街景']}
+  - say: 请再看一下我的兴趣文件。
+    script:
+      - {tool: explore_together_recall, args: {path: interests.md}}
     expect:
       tools:
-        - {name: explore_memory, args: {action: search}}
-    skip:
-      L4: 真实模型是否查询记忆取决于上下文，A02–A06 另设场景
+        - {name: explore_together_recall, args: {path: interests.md}, result_contains: ['"ok":true', '喜欢摄影', '[原话 #1](explore-together-evidence:1)', '"invalidEvidenceRefs":[]']}
+      no_tools: false
+  - do:
+      - {click: {role: button, name: 账号菜单}}
+      - {wait: 300}
+      - {click: {role: menuitem, name: 设置, exact: false}}
+      - {wait: 500}
+      - {click: {role: button, name: 一起探索 · Explore Together}}
+      - {wait: 900}
+    expect:
+      ui:
+        - {role: heading, name: 关于我}
+        - {text: 喜欢摄影，最近开始每天拍街景。, exact: false}
+        - {role: article, name: 自动生成的记忆索引}
+  - do:
+      - {click: {role: button, name: 记忆管理}}
+      - {wait: 700}
+    expect:
+      ui:
+        - {role: heading, name: 记忆管理}
+        - {role: switch, name: 个人记忆}
+        - {text: 操作审计, exact: false}
+  - do:
+      - {fill: {label: 修改档案「我的记忆」的名称, value: 摄影记录员}}
+      - {click: {role: button, name: 保存名称}}
+      - {wait: 900}
+    expect:
+      ui:
+        - {text: 已保存档案名称「摄影记录员」, exact: false}
+        - {text: 摄影记录员, exact: false}

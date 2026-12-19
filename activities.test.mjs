@@ -10,7 +10,7 @@ import { update } from './inference.mjs'
 import { detail, search } from './activities.mjs'
 
 function setup(t) {
-  const dir = mkdtempSync(join(tmpdir(),'explore-activities-'))
+  const dir = mkdtempSync(join(tmpdir(),'explore-together-activities-'))
   process.env.DSH_HOME=dir
   const space=join(dir,'work')
   mkdirSync(space)

@@ -40,9 +40,9 @@ export function temporalAdjustment(time,now,halfLife) {
   return age===0?0:-2*(1-2**(-age/halfLife))
 }
 export function initializeMemory(db) {
-  db.function('explore_memory_score',json=>scoreEvidence(JSON.parse(json)))
-  db.function('explore_memory_terms',quote=>JSON.stringify(terms(quote)))
-  db.function('explore_memory_slice',(quote,start,end)=>quote.slice(start,end))
+  db.function('explore_together_memory_score',json=>scoreEvidence(JSON.parse(json)))
+  db.function('explore_together_memory_terms',quote=>JSON.stringify(terms(quote)))
+  db.function('explore_together_memory_slice',(quote,start,end)=>quote.slice(start,end))
   db.exec(`
     CREATE INDEX IF NOT EXISTS memory_legacy_claim ON votes(topic,claim,note);
     CREATE TABLE IF NOT EXISTS memory_sources(
@@ -94,14 +94,14 @@ export function initializeMemory(db) {
       DELETE FROM memory_terms WHERE record=OLD.record;
       DELETE FROM memory_topics WHERE record=OLD.record;
       UPDATE memory_records SET version=version+1,claim='',subject='',valid_from=NULL,valid_to=NULL,invalidated=1,
-        score=explore_memory_score(COALESCE((SELECT json_group_array(judgment) FROM
+        score=explore_together_memory_score(COALESCE((SELECT json_group_array(judgment) FROM
           (SELECT judgment FROM memory_evidence WHERE record=OLD.record GROUP BY source ORDER BY source)), '[]')),
         last_support=(SELECT MAX(time) FROM memory_evidence WHERE record=OLD.record AND judgment IN ('weak_support','strong_support','confirm'))
       WHERE id=OLD.record;
       INSERT OR IGNORE INTO memory_terms(profile,term,record)
         SELECT r.profile,term.value,r.id FROM memory_records r
         JOIN memory_evidence e ON e.record=r.id JOIN notes n ON n.id=e.note
-        JOIN json_each(explore_memory_terms(explore_memory_slice(n.quote,e.start,e.end))) term
+        JOIN json_each(explore_together_memory_terms(explore_together_memory_slice(n.quote,e.start,e.end))) term
         WHERE r.id=OLD.record;
       DELETE FROM memory_records WHERE id=OLD.record AND (score<=-3 OR NOT EXISTS
         (SELECT 1 FROM memory_evidence WHERE record=OLD.record) OR (kind='hypothesis' AND NOT EXISTS
@@ -345,7 +345,7 @@ export function readMemory(db,{profile,id}) {
   const row=db.prepare('SELECT * FROM memory_records WHERE profile=? AND id=?').get(profile,id)
   if(!row) return null
   return {...row,topics:db.prepare('SELECT topic FROM memory_topics WHERE record=? ORDER BY topic').all(id).map(x=>x.topic),
-    evidence:db.prepare(`SELECT e.*,explore_memory_slice(n.quote,e.start,e.end) AS quote,b.block,b.start AS block_start,s.session,s.source AS message
+    evidence:db.prepare(`SELECT e.*,explore_together_memory_slice(n.quote,e.start,e.end) AS quote,b.block,b.start AS block_start,s.session,s.source AS message
       FROM memory_evidence e JOIN notes n ON n.id=e.note JOIN memory_blocks b ON b.note=n.id JOIN memory_sources s ON s.id=e.source WHERE e.record=? ORDER BY e.source,e.note,e.start`).all(id),
     corrections:db.prepare('SELECT * FROM memory_corrections WHERE profile=? AND (from_record=? OR to_record=?)').all(profile,id,id)}
 }

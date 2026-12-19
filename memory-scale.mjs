@@ -9,7 +9,7 @@ import { createProfile } from './profiles.mjs'
 import { saveSource, commitMemory, queryMemory } from './memory-store.mjs'
 import { organizeMemory } from './memory-organizer.mjs'
 
-const home = mkdtempSync(join(tmpdir(),'explore-memory-scale-'))
+const home = mkdtempSync(join(tmpdir(),'explore-together-memory-scale-'))
 const previous = process.env.DSH_HOME
 process.env.DSH_HOME = home
 const cleanup = []
@@ -50,7 +50,7 @@ try {
     sameTopicTimings.sort((a,b)=>a-b)
     let sameTopicPayloadChars=0
     await organizeMemory(db,{...source,source:'dense-'+size,text:'unrelated'},async payload=>{sameTopicPayloadChars=payload.length;return JSON.stringify({records:[],judgments:[],merges:[],corrections:[]})})
-    report.push({records:size,fixtureMs:Math.round(performance.now()-start),p95QueryMs:timings[18],p95DenseQueryMs:sameTopicTimings[9],matches:found.length,organizerPayloadChars:payloadChars,denseOrganizerPayloadChars:sameTopicPayloadChars,databaseBytes:statSync(join(home,'explore','profiles.sqlite')).size,rssBytes:process.memoryUsage().rss,status:result.status})
+    report.push({records:size,fixtureMs:Math.round(performance.now()-start),p95QueryMs:timings[18],p95DenseQueryMs:sameTopicTimings[9],matches:found.length,organizerPayloadChars:payloadChars,denseOrganizerPayloadChars:sameTopicPayloadChars,databaseBytes:statSync(join(home,'explore-together','profiles.sqlite')).size,rssBytes:process.memoryUsage().rss,status:result.status})
   }
   console.log(JSON.stringify({synthetic:true,realModel:false,tokenCounts:false,report},null,2))
 } finally {

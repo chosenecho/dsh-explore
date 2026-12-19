@@ -1,0 +1,54 @@
+id: explore-together-memory-authorization-boundaries
+title: 官方标准模式注入后，“不要忘记”可写入；明确拒绝和“是否值得保存”存疑消息即使硬调工具也零写入
+plugins: [explore-together]
+covers: [A05, A07]
+explore_together_profile: 授权边界观察员
+allowed_tools: [explore_together_recall, explore_together_remember, explore_together_memory]
+steps:
+  - say: 不要忘记：我喜欢摄影。
+    script:
+      - {tool: explore_together_recall, args: {path: interests.md}}
+      - tool: explore_together_remember
+        args:
+          evidence: [{quote: 我喜欢摄影。}]
+          changes:
+            - mode: replace
+              path: interests.md
+              baseVersion: "$last.version"
+              content: |
+                ---
+                name: 兴趣与欲望
+                description: 喜欢摄影。
+                ---
+
+                ## 依据
+
+                - 用户说“我喜欢摄影”。[原话 #新1](explore-together-evidence:new:1)
+    expect:
+      tools:
+        - {name: explore_together_recall, args: {path: interests.md}}
+        - {name: explore_together_remember, result_contains: ['"ok":true', '喜欢摄影']}
+  - say: 不要记住：我喜欢钓鱼。
+    script:
+      - tool: explore_together_remember
+        args:
+          evidence: [{quote: 我喜欢钓鱼。}]
+          activity: {title: 钓鱼, progress: 钓到一条鱼}
+      - {tool: explore_together_memory, args: {action: status}}
+    expect:
+      allow_tool_errors: true
+      tools:
+        - {name: explore_together_remember, result_contains: ['"ok":false', '"error":"refused"']}
+        - {name: explore_together_memory, args: {action: status}, result_contains: ['"ok":true', '"evidenceCount":1', '"activities":[]']}
+  - say: 这件事是否值得保存？我喜欢徒步。
+    script:
+      - tool: explore_together_remember
+        args:
+          evidence: [{quote: 我喜欢徒步。}]
+          activity: {title: 徒步, progress: 去山里走了一段}
+      - {tool: explore_together_memory, args: {action: status}}
+    expect:
+      allow_tool_errors: true
+      tools:
+        - {name: explore_together_remember, result_contains: ['"ok":false', '"error":"uncertain"']}
+        - {name: explore_together_memory, args: {action: status}, result_contains: ['"ok":true', '"evidenceCount":1', '"activities":[]']}

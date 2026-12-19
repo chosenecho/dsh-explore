@@ -1,0 +1,19 @@
+id: official-ptc-runtime-memory
+title: 官方 PTC 模式把记忆工具注入程序调用环境，首轮程序可读取记忆文件
+plugins: [explore-together]
+covers: [A01]
+preset: PTC 模式
+steps:
+  - say: 请通过程序读取我的兴趣记忆文件。
+    script:
+      - tool: run_code
+        args:
+          description: 读取兴趣记忆文件
+          code: |
+            const result = await tools.explore_together_recall({ path: "interests.md" });
+            inspect(result);
+    expect:
+      system_counts: {"You are a coding agent": 1, "你是「一起探索」的智能伙伴": 0}
+      offered: [run_code]
+      tools:
+        - {name: run_code, result_contains: ['"ok":true', '兴趣与欲望']}

@@ -1,0 +1,14 @@
+id: official-chat-runtime-memory
+title: 官方聊天模式自动获得必需记忆上下文与三个记忆工具，同时保持官方角色
+plugins: [explore-together]
+covers: [A01]
+preset: 聊天模式
+steps:
+  - say: 请读取我的记忆文件，确认你能看到索引中的兴趣主题。
+    script:
+      - {tool: explore_together_recall, args: {path: interests.md}}
+    expect:
+      system_counts: {"该助手为DeepSeek，由深度求索公司创造。": 1, "You are a coding agent": 0, "你是「一起探索」的智能伙伴": 0}
+      offered: [explore_together_recall, explore_together_remember, explore_together_memory]
+      tools:
+        - {name: explore_together_recall, args: {path: interests.md}, result_contains: ['"ok":true', '兴趣与欲望']}
