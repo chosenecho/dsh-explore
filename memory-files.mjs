@@ -526,6 +526,9 @@ export class MemoryStore {
     this.uuid = validateProfileUuid(row.uuid)
     this.profile = row
     const info = profileDataDirectory(row.uuid)
+    this.customRoot = !!options.memoryDir
+    this.pluginDataRoot = dirname(dirname(info))
+    this.profileDataRoot = info
     this.root = options.memoryDir ? resolve(options.memoryDir) : profileMemoryDirectory(row.uuid)
     this.archiveRoot = join(this.root, ARCHIVE_DIRECTORY)
     this.journalRoot = join(options.memoryDir ? dirname(resolve(options.memoryDir)) : info, '.journal')
@@ -619,24 +622,46 @@ export class MemoryStore {
   }
 
   _checkRoot() {
+    this._assertRootChain()
     try {
       const stat = lstatSync(this.root)
       if (stat.isSymbolicLink() || !stat.isDirectory()) throw new MemoryError('invalid_path', '记忆目录本身是符号链接或不是目录', {reason: 'symlink'})
     } catch (error) {
       if (error instanceof MemoryError) throw error
-      if (error.code === 'ENOENT') return false
+      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return false
       throw error
     }
     return true
   }
 
+  // The memory root and every directory between it and the plugin data
+  // directory must be real directories. A junction/symlink at profiles/<uuid>
+  // (or higher) would redirect reads and writes outside even though the final
+  // `memory` segment itself is a plain directory.
+  _assertRootChain() {
+    const chain = this.customRoot
+      ? [[this.root, this.root]]
+      : [
+          [this.pluginDataRoot, 'explore-together'],
+          [dirname(this.profileDataRoot), 'profiles'],
+          [this.profileDataRoot, 'profiles/' + this.uuid],
+          [this.root, 'profiles/' + this.uuid + '/memory'],
+        ]
+    for (const [path, label] of chain) {
+      let stat
+      try { stat = lstatSync(path) } catch (error) { if (error.code === 'ENOENT' || error.code === 'ENOTDIR') continue; throw error }
+      if (stat.isSymbolicLink()) throw new MemoryError('invalid_path', `记忆目录包含符号链接，已拒绝: ${label}`, {path: label, reason: 'symlink'})
+    }
+  }
+
   _assertNoSymlink(relPath) {
+    this._assertRootChain()
     const segments = relPath.split('/')
     let current = this.root
     for (const segment of segments) {
       current = join(current, segment)
       let stat
-      try { stat = lstatSync(current) } catch (error) { if (error.code === 'ENOENT') return; throw error }
+      try { stat = lstatSync(current) } catch (error) { if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return; throw error }
       if (stat.isSymbolicLink()) throw new MemoryError('invalid_path', `记忆路径包含符号链接，已拒绝: ${relPath}`, {path: relPath, reason: 'symlink'})
     }
   }
@@ -662,7 +687,7 @@ export class MemoryStore {
     this._assertNoSymlink(relPath)
     const abs = this._abs(relPath)
     let stat
-    try { stat = lstatSync(abs) } catch (error) { if (error.code === 'ENOENT') return null; throw error }
+    try { stat = lstatSync(abs) } catch (error) { if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null; throw error }
     if (stat.isSymbolicLink()) throw new MemoryError('invalid_path', `记忆路径包含符号链接: ${relPath}`, {path: relPath, reason: 'symlink'})
     if (!stat.isFile()) return null
     return readFileSync(abs, 'utf8')
@@ -674,7 +699,7 @@ export class MemoryStore {
     const walk = (relDir) => {
       const absDir = relDir ? this._abs(relDir) : this.root
       let entries
-      try { entries = readdirSync(absDir, {withFileTypes: true}) } catch (error) { if (error.code === 'ENOENT') return; throw error }
+      try { entries = readdirSync(absDir, {withFileTypes: true}) } catch (error) { if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return; throw error }
       for (const entry of entries) {
         const rel = relDir ? `${relDir}/${entry.name}` : entry.name
         if (entry.isSymbolicLink()) throw new MemoryError('invalid_path', `记忆目录包含符号链接，已拒绝: ${rel}`, {path: rel, reason: 'symlink'})
@@ -1058,6 +1083,7 @@ export class MemoryStore {
   }
 
   _writeStagedAtomic(targetRel, stagedFile) {
+    this._assertRootChain()
     this._ensureParents(targetRel)
     const abs = this._abs(targetRel)
     const temp = join(dirname(abs), `.~${targetRel.slice(targetRel.lastIndexOf('/') + 1)}.${randomBytes(4).toString('hex')}.tmp`)

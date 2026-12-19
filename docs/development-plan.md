@@ -121,7 +121,7 @@ $DSH_HOME/explore-together/profiles.sqlite
 | `memory-remember.mjs`（新增，替代旧 `MemoryConsolidator`） | 方案 A 的确定性写入：校验来源、授权、front matter、引用、路径、文件哈希与预算；原子提交文件变更、活动事件和对应证据。 |
 | `agent.mjs` | 注册一起探索规则、L1 系统上下文和 `explore_together_recall` / `explore_together_remember` / `explore_together_memory`；维护当前回合的临时用户文本与成功工具回执缓存；不再调用后台 LLM。 |
 | `store.mjs` / `profiles.mjs` | 保留档案与会话绑定；新建文件记忆的证据、操作日志和索引表，不调用旧 `initializeMemory` 作为新主路径，不向旧结构化表写入。 |
-| `memory-store.mjs`、`memory-organizer.mjs`、`inference.mjs` | 旧结构化记忆实现停止进入新主流程；只抽取仍适用的纯校验（凭证/同意、引用逐字匹配）到新模块。旧测试标明历史，不再作为新记忆能力的门禁。 |
+| `memory-store.mjs`、`memory-organizer.mjs`、`inference.mjs` | 旧结构化记忆实现停止进入新主流程；只抽取仍适用的纯校验（凭证/同意、引用逐字匹配）到新模块。对应旧测试不作为新记忆能力的门禁，并已在 0.11.0 测试审计中随退役路径删除。 |
 | `activities.mjs`、`evidence.mjs` | 旧 `activities` / `activity_events` 与自动 `recordFact` 停止作为新流程数据路径；只复用 `toolFact` 类回执验证逻辑，其结果必须被显式活动事件绑定才写入新证据。 |
 | `index.mjs`、`personal-space.mjs`、`client.js` | 设置页读文件树、`MEMORY.md`、主题/子文件、活动事件与审计；只读查看和显式管理，不提供历史版本恢复或直接编辑。 |
 
@@ -456,7 +456,7 @@ DSH 0.3.0-rc.4 的 `@deepseek-ai/dsh-agent-preset` **没有 `extends/inherits`**
 - 写入：当前用户逐字证据、助手/工具伪造引用、授权肯定/否定/疑问、凭证过滤、重复来源幂等、回执只能绑定 `activity` 内且只显式引用、纯拆分沿用旧引用而无需逐条旧事实重证、无自动模型调用、无自动队列/写入。
 - 搜索：中英混排（Python）、中文单/双字、归档排除、显式管理可查、文件更新后旧内容不再命中。
 - 废弃旧数据：构造旧 `memory_*`、`notes`、`activities` 数据后升级，断言新 L1/召回/活动/搜索均不读取或改写旧表，新档案从空文件开始；不写迁移代码或迁移测试。
-- 七项 Bug 各有先在旧实现/对应反例上失败、修复后通过的回归。旧的安全/事务/隔离测试按新数据路径重写；专门针对旧评分公式或旧 SQLite 语义记忆的测试标明历史，不再当新主路径覆盖。
+- 七项 Bug 各有先在旧实现/对应反例上失败、修复后通过的回归。旧的安全/事务/隔离测试按新数据路径重写；专门针对旧评分公式或旧 SQLite 语义记忆的测试已在 0.11.0 测试审计中删除，不再当新主路径覆盖。
 - 预设派生：`!!js`/group/disabled 保留，仅改 persona + 加 explore-together-memory，缺结构时报错诊断。
 - 静态检查与包导出核对，运行 `node ../try-together/testkit/check_plugin.mjs .`。
 

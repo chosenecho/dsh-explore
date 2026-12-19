@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { connect, exploreTogetherDirectory, profileMemoryDirectory } from './store.mjs'
+import { connect, exploreTogetherDirectory, profileDataDirectory, profileMemoryDirectory } from './store.mjs'
 import { createProfile } from './profiles.mjs'
 import { MemoryStore, ROOTS, formatMemoryFile, parseActivityEvent, parseFrontMatter, parseMemoryFile, renderMemoryIndex, serializeFrontMatter, sha256Hex } from './memory-files.mjs'
 import { MemoryContext } from './memory-context.mjs'
@@ -277,22 +277,62 @@ test('path safety, hash conflicts and atomic create/replace/move/delete with rol
   assert.equal(extraOk.ok, true)
 })
 
-test('symlinked memory paths are rejected', t => {
+const directoryLinkType = process.platform === 'win32' ? 'junction' : 'dir'
+const removeDirectoryLink = path => {
+  if (process.platform === 'win32') rmdirSync(path)
+  else unlinkSync(path)
+}
+const assertSymlinkRejected = (fn, label) => assert.throws(fn, error => error.code === 'invalid_path' && error.details?.reason === 'symlink', label)
+
+test('symlinked or junctioned directories inside memory are rejected for list and read/apply', t => {
   const {store} = setup(t)
   store.ensure()
   const outside = join(store.journalRoot, '..', 'outside-target')
   mkdirSync(outside, {recursive: true})
   writeFileSync(join(outside, 'note.md'), 'outside')
-  try {
-    symlinkSync(outside, join(store.root, 'relations'), 'junction')
-  } catch { return } // Windows without junction permission: nothing to assert here
-  try {
-    assert.throws(() => store.list(), error => error.code === 'invalid_path' && error.details.reason === 'symlink')
-    assert.throws(() => store.read('relations/note.md'), error => error.code === 'invalid_path')
-    assert.throws(() => store.apply({changes: [{mode: 'create', path: 'relations/note.md', content: memoryFile('外来', '外来内容', '内容。')}]}), error => error.code === 'invalid_path')
-  } finally {
-    try { rmdirSync(join(store.root, 'relations')) } catch {}
-  }
+  const link = join(store.root, 'relations')
+  // Junctions on Windows and directory symlinks elsewhere both need to pass;
+  // a silent catch here would turn this regression test into a no-op.
+  symlinkSync(outside, link, directoryLinkType)
+  t.after(() => { try { removeDirectoryLink(link) } catch { /* already cleaned up with the home directory */ } })
+  assertSymlinkRejected(() => store.list(), 'list')
+  assertSymlinkRejected(() => store.list({includeArchived: true}), 'list includeArchived')
+  assertSymlinkRejected(() => store.read('relations/note.md'), 'read')
+  assertSymlinkRejected(() => store.readIndex(), 'readIndex')
+  assertSymlinkRejected(() => store.apply({changes: [{mode: 'create', path: 'relations/note.md', content: memoryFile('外来', '外来内容', '内容。')}]}), 'apply create')
+  assertSymlinkRejected(() => store.apply({changes: [{mode: 'replace', path: 'relations/note.md', baseVersion: 'sha256:' + sha256Hex('outside'), content: memoryFile('外来', '外来内容', '内容。')}]}), 'apply replace')
+  assertSymlinkRejected(() => store.deleteFile('relations/note.md'), 'deleteFile')
+  assert.equal(readFileSync(join(outside, 'note.md'), 'utf8'), 'outside', 'the outside target is untouched')
+  assert.equal(existsSync(join(outside, 'relations')), false, 'nothing was written next to the outside target')
+})
+
+test('a junction at the profile data directory cannot redirect memory reads or writes outside', t => {
+  const {store, home, uuid} = setup(t)
+  store.ensure()
+  const profileDir = profileDataDirectory(uuid)
+  const movedDir = profileDir + '-real'
+  const outside = join(home, 'outside-profile')
+  const outsideContent = memoryFile('兴趣与欲望', '外部内容', '## 当前认识\n\n外部内容。\n')
+  mkdirSync(join(outside, 'memory'), {recursive: true})
+  writeFileSync(join(outside, 'memory', 'interests.md'), outsideContent)
+  // Replace profiles/<uuid> itself with a junction/symlink to another directory
+  // whose memory/ child is a plain directory. The final root passes lstat, so
+  // only checking the root would follow this link outside the profile.
+  renameSync(profileDir, movedDir)
+  symlinkSync(outside, profileDir, directoryLinkType)
+  t.after(() => {
+    try { removeDirectoryLink(profileDir) } catch { /* already gone */ }
+    try { if (existsSync(movedDir) && !existsSync(profileDir)) renameSync(movedDir, profileDir) } catch { /* home cleanup removes both */ }
+  })
+  assertSymlinkRejected(() => store.list(), 'list')
+  assertSymlinkRejected(() => store.read('interests.md'), 'read')
+  assertSymlinkRejected(() => store.readIndex(), 'readIndex')
+  assertSymlinkRejected(() => store.verify(), 'verify')
+  assertSymlinkRejected(() => store.apply({changes: [{mode: 'create', path: 'relations/new.md', content: memoryFile('新文件', '新内容', '## 当前认识\n\n新内容。\n')}]}), 'apply create')
+  assertSymlinkRejected(() => store.apply({changes: [{mode: 'replace', path: 'interests.md', baseVersion: 'sha256:' + sha256Hex(outsideContent), content: memoryFile('兴趣与欲望', '被改写', '## 当前认识\n\n被改写。\n')}]}), 'apply replace')
+  assert.equal(readFileSync(join(outside, 'memory', 'interests.md'), 'utf8'), outsideContent, 'the outside memory file is untouched')
+  assert.equal(existsSync(join(outside, 'memory', 'relations')), false, 'no directory was created through the junction')
+  assert.equal(existsSync(join(outside, 'memory', 'MEMORY.md')), false, 'the derived index was not written outside')
 })
 
 test('external edits surface as conflicts and are only accepted by an explicit forced rebuild', t => {

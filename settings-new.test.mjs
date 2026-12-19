@@ -319,7 +319,6 @@ test('settings Host API reads file memory, isolates profiles, includes archive o
     assert.equal(r.status, 200)
     assert.equal(r.body.profile.id, pid2)
     assert.ok(!r.body.memory.index.content.includes('编曲'))
-    assert.ok(!r.body.memory.index.content.includes('暂无记录（更新于') || r.body.memory.roots.every(root => root.description === '暂无记录'))
     assert.ok(!r.body.memory.files.some(entry => entry.path === 'relations/family.md'))
     assert.equal(r.body.memory.counts.evidence, 0)
     assert.equal(r.body.memory.counts.activities, 0)

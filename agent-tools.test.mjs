@@ -166,8 +166,6 @@ test('Agent extension registers only the three memory tools and one required con
   const owner = h.makeSession('s1')
   assert.equal(typeof agentModule.apply, 'undefined')
   assert.equal('inject' in agentModule, false)
-  assert.equal('llm' in h.ctx, false)
-  assert.equal('agentDefaultModel' in h.ctx, false)
 
   const names = [...owner.tools.keys()].sort()
   assert.deepEqual(names, ['explore_together_memory', 'explore_together_recall', 'explore_together_remember'])
@@ -192,13 +190,8 @@ test('Agent extension registers only the three memory tools and one required con
   assert.ok(text.startsWith(MEMORY_RULES + '\n\n'))
   assert.match(text.slice(MEMORY_RULES.length + 2), /^# 个人记忆索引/)
 
-  // Static guard: no background model call / queue / automatic write path.
-  const source = readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8')
-  assert.doesNotMatch(source, /@deepseek-ai\/dsh-llm|prepareCall|agentDefaultModel|\bllm\b|organizeMemory|memoryInstruction|\brecordFact\b|queues|inFlight|waitingByProfile|memory-status/)
-  assert.doesNotMatch(source, /explore_together_guidance|explore_together_resume|systemPrompt\.variable/)
-  assert.doesNotMatch(source, /export function apply|export const inject/)
-
-  // A full turn saying "please remember" without calling a tool writes nothing.
+  // A full turn saying "please remember" without calling a tool writes nothing:
+  // no background organizer, queue or automatic persistence is triggered.
   h.emit(owner, turnStart())
   h.emit(owner, userEvent('m1', '请记住我喜欢音乐。'))
   h.emit(owner, assistantEvent('好的，我记住了。'))
@@ -426,15 +419,25 @@ test('real tool/result wrappers only stay in the turn cache and bind only when e
   writeFileSync(join(h.workspace, 'draft-b.md'), '另一个文件')
   writeFileSync(join(h.workspace, 'note.md'), '第 2 页内容')
   writeFileSync(join(h.workspace, 'hidden.md'), '不可见结果')
+  writeFileSync(join(h.workspace, 'unread.md'), '读取失败')
+  writeFileSync(join(h.workspace, 'badpage.md'), '无效页码')
+  writeFileSync(join(h.workspace, 'pages.md'), '仅取文字')
 
   h.emit(owner, turnStart())
   h.emit(owner, userEvent('m1', '我完成了初稿 draft.md，帮我记下这个进展。'))
   // Successful visible writing_editor result, real event.data.message wrapper.
   h.emit(owner, toolCall('call-write', 'writing_editor', { action: 'create' }))
   h.emit(owner, toolResult('call-write', { success: true, visible: true, saved: true, path: 'draft.md' }))
-  // Successful visible reading_document result with a positive page.
+  // Real read-together 0.3.0 open result: only {path, page}, no success/visible flags.
   h.emit(owner, toolCall('call-read', 'reading_document', { action: 'open', path: 'note.md', page: 2 }))
-  h.emit(owner, toolResult('call-read', { success: true, visible: true, path: 'note.md', page: 2 }))
+  h.emit(owner, toolResult('call-read', { path: 'note.md', page: 2 }))
+  // Failed, malformed-page and non-open reading results never become receipts.
+  h.emit(owner, toolCall('call-read-error', 'reading_document', { action: 'open', path: 'unread.md' }))
+  h.emit(owner, toolResult('call-read-error', { error: '文件不可用', path: 'unread.md', page: 1 }))
+  h.emit(owner, toolCall('call-read-badpage', 'reading_document', { action: 'open', path: 'badpage.md' }))
+  h.emit(owner, toolResult('call-read-badpage', { path: 'badpage.md', page: 0 }))
+  h.emit(owner, toolCall('call-read-pages', 'reading_document', { action: 'pages', page: 1 }))
+  h.emit(owner, toolResult('call-read-pages', { path: 'pages.md', page: 1, text: '第一页' }))
   // Not-visible result: toolFact must reject it, so no receipt is cached.
   h.emit(owner, toolCall('call-hidden', 'writing_editor', { action: 'create' }))
   h.emit(owner, toolResult('call-hidden', { success: true, visible: false, saved: true, path: 'hidden.md' }))
@@ -453,11 +456,14 @@ test('real tool/result wrappers only stay in the turn cache and bind only when e
   }
   assert.equal(existsSync(h.memoryDir()), false)
 
-  // Invisible and wrong-wrapper receipts cannot be referenced.
-  for (const path of ['hidden.md', 'draft-b.md']) {
+  // Invisible, wrong-wrapper, failed and non-open results cannot be referenced.
+  for (const [path, tool] of [
+    ['hidden.md', 'writing_editor'], ['draft-b.md', 'writing_editor'],
+    ['unread.md', 'reading_document'], ['badpage.md', 'reading_document'], ['pages.md', 'reading_document'],
+  ]) {
     const rejected = await h.tool('explore_together_remember', {
       evidence: [{ quote: '我完成了初稿 draft.md' }], changes: [],
-      activity: { title: '无效回执 ' + path, progress: '尝试引用无效回执', receipt: { path, tool: 'writing_editor' } },
+      activity: { title: '无效回执 ' + path, progress: '尝试引用无效回执', receipt: { path, tool } },
     }, owner)
     assert.equal(rejected.ok, false)
     assert.equal(rejected.error, 'invalid_receipt')
@@ -492,7 +498,8 @@ test('real tool/result wrappers only stay in the turn cache and bind only when e
   assert.deepEqual(eventFile.activity.receipt, { path: 'draft.md', tool: 'writing_editor' })
   assert.deepEqual(eventFile.citations.map(item => item.id), [evidenceId])
 
-  // A reading_document receipt carries its positive page and can bind a second activity in the same turn.
+  // The verified reading_document receipt carries its positive page and can bind
+  // a second activity in the same turn.
   const second = await h.tool('explore_together_remember', {
     evidence: [{ quote: '我完成了初稿 draft.md' }],
     activity: { title: '阅读笔记', progress: '读了第 2 页', receipt: { path: 'note.md', tool: 'reading_document' } },

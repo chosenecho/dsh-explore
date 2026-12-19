@@ -8,7 +8,7 @@
 
 ---
 
-> **版本状态：0.11.0（隔离宿主 L0–L3 已通过，待发布）。** 本地 L0/L1 通过（`check_plugin` PASS、`npm test` 132/132）；隔离真实 DSH Web 宿主 L2/L3 通过（8 个剧本场景，Playwright 无 pageerror，报告 `try-together/results/runs/20261219-040902-61250b/report.json`）。0.11.0 真实模型 L4 尚未验证。Desktop profile 链接本地工作树，当前运行进程需重启后加载新模块；重启后的 Desktop 实机界面本轮未验证。
+> **版本状态：0.11.0（待发布）。** 审计后本地 L0/L1 通过（`check_plugin` PASS、`npm test` 66/66）；L2/L3 的 8 个剧本场景仅在审计前历史 run `20261219-040902-61250b` 中通过（构建 `9a85ad3 dirty`、当时 L1 132/132，Playwright 无 pageerror，报告 `try-together/results/runs/20261219-040902-61250b/report.json`）。审计后 `memory-files.mjs`/`evidence.mjs` 有改动，L2/L3 尚未重跑，不能作为当前代码状态。0.11.0 真实模型 L4 尚未验证。Desktop profile 链接本地工作树，当前运行进程需重启后加载新模块；重启后的 Desktop 实机界面本轮未验证。
 
 ## 插件简介
 
@@ -148,18 +148,18 @@ npm test                                          # L1 单元测试
 node ../try-together/testkit/check_plugin.mjs .   # L0 静态检查
 ~~~
 
-`npm test` 是单元测试的唯一入口；L2/L3 使用 try-together 的 testkit。**本地 L0/L1 已通过（`check_plugin` PASS，`npm test` 132/132）；隔离真实 DSH Web 宿主 L2/L3 已通过（8 个剧本场景：官方标准/聊天/极简/PTC/创造模式的注入矩阵，以及活动跨会话、文件渐进读取、授权边界；Playwright 验证默认档案直接可用与改名，pageerror 为空，报告 `try-together/results/runs/20261219-040902-61250b/report.json`）。0.11.0 真实模型 L4 尚未验证；旧结构化记忆与旧活动测试通过不算新主路径验收。** 正常对话中调用记忆工具属于当轮模型交互，可能产生该会话的模型用量；本插件不额外启动后台整理模型或后台分析请求。
+`npm test` 是单元测试的唯一入口；L2/L3 使用 try-together 的 testkit。**审计后本地 L0/L1 已通过（`check_plugin` PASS，`npm test` 66/66）。L2/L3 的 8 个剧本场景（官方标准/聊天/极简/PTC/创造模式的注入矩阵，以及活动跨会话、文件渐进读取、授权边界；Playwright 验证默认档案直接可用与改名，pageerror 为空）只在审计前历史 run `20261219-040902-61250b` 中通过：该构建为 `9a85ad3 dirty`，当时 L1 为 132/132。审计后 `memory-files.mjs`/`evidence.mjs` 有改动，L2/L3 尚未重跑，因此当前代码的 L2/L3 状态为未验证。0.11.0 真实模型 L4 尚未验证；旧结构化记忆与旧活动测试通过不算新主路径验收。** 正常对话中调用记忆工具属于当轮模型交互，可能产生该会话的模型用量；本插件不额外启动后台整理模型或后台分析请求。
 
 活动接续的规则见 [usage.md](usage.md)，给主模型的记忆引导见 [guidance.md](guidance.md)。
 
 ## 版本说明
 
-### 0.11.0（隔离宿主 L0–L3 已通过，待发布）
+### 0.11.0（待发布；L0/L1 审计后通过，L2/L3 审计后未重跑）
 
 - **从独立预设改为官方预设运行期注入。** 删除旧独立预设、`preset.mjs` 与 `./preset`；仅保留设置 Host 插件和 `dsh-explore-together/runtime`。官方五个默认预设自动获得三个记忆工具与 required 上下文，官方 persona 不变。变更记录：记录旧预设 id 的旧会话无法在新版本恢复，文件记忆数据仍在原档案目录。
 - **默认建档、默认可改名。** 首次启用自动创建并开启“我的记忆”；设置页正常直接进入个人空间，不再需要首轮建档；记忆管理可逐档案改名，不移动文件、不改绑定。
 - **`chat` 特殊适配。** 官方聊天模式 native allowlist 会过滤 Agent 自有工具；运行时在首轮 `running` 时延迟安装受过滤的 Agent root，只放行官方网页工具与三个记忆工具，不暴露其他官方工具；该 root 常驻 Agent 生命周期，插件卸载时不提前释放。
-- **验证状态。** L0/L1（132/132）/L2/L3（8 场景）通过；设置页默认直达与改名经 Playwright 实测；0.11.0 真实模型 L4 尚未验证。
+- **验证状态。** 审计后 L0 与 L1（66/66）通过；L2/L3（8 场景）为审计前历史 run `20261219-040902-61250b` 的结果（构建 `9a85ad3 dirty`、当时 L1 132/132），设置页默认直达与改名也来自该历史 Playwright 实测；审计后 `memory-files.mjs`/`evidence.mjs` 有改动，L2/L3 尚未重跑。0.11.0 真实模型 L4 尚未验证。
 
 ### 0.10.0（历史版本）
 
